@@ -7,7 +7,7 @@ const url = 'file://' + path.resolve(__dirname, '..', '..', 'app', 'index.html')
 
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1500, height: 950 } });
+  const page = await browser.newPage({ viewport: { width: 1500, height: 950 } }); await page.addInitScript(() => { try { localStorage.setItem('discmenu-seen', '1'); } catch (e) {} });          // nicht der erste Besuch: Abschnitte bleiben offen
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (d) => d.accept());
 
@@ -24,6 +24,7 @@ const url = 'file://' + path.resolve(__dirname, '..', '..', 'app', 'index.html')
   });
   await page.goto(url);
   await page.evaluate(() => localStorage.clear()); await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.ready === '1');          // Laden aus dem Browser-Speicher ist asynchron, sonst überschreibt es gleich gesetzte Werte
 
   // Standardwerte: GOG dunkel (schmale Leiste), Titel mittig, USK voll deckend
   const cv = (v) => page.locator('#cover').evaluate((e, n) => getComputedStyle(e).getPropertyValue(n).trim(), v);
@@ -34,7 +35,7 @@ const url = 'file://' + path.resolve(__dirname, '..', '..', 'app', 'index.html')
   assert.equal(await page.locator('#spine').evaluate((e) => getComputedStyle(e).backgroundColor), 'rgb(35, 35, 40)', 'Rücken passt zur dunklen Leiste');
   assert.deepEqual(await page.locator('[data-k=theme] option').allTextContents(), ['Weiß', 'Warmweiß', 'Durchsichtig weiß', 'Durchsichtig schwarz', 'Dunkel', 'Dunkel mit Violett-Hauch']);
   await page.selectOption('[data-k=theme]', 'dark'); await page.waitForTimeout(150);
-  assert.equal(await cv('--barB'), '#18181c');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#cover')).getPropertyValue('--barB').trim() === '#18181c');          // auf das Neuzeichnen warten, nicht feste Zeit
   assert.equal(await page.locator('#spine').evaluate((e) => getComputedStyle(e).backgroundColor), 'rgb(35, 35, 40)');
   assert.equal(await page.locator('.gog-bar').evaluate((e) => Math.abs(e.getBoundingClientRect().height / (Number(getComputedStyle(document.querySelector('#preview')).getPropertyValue('--k')) || 1) / 3.7795 - 10) < 0.6), true, 'Leiste ist 10 mm schmal');
   // Logo ist immer da, "GOG.COM" lässt sich ein- und ausschalten, "PC · DRM-FREI" bleibt
@@ -64,9 +65,10 @@ const url = 'file://' + path.resolve(__dirname, '..', '..', 'app', 'index.html')
   assert.equal(await page.locator('#jump button').count(), await page.locator('#form > details.sec').count());
   await page.click('#jump button:has-text("Rücken")'); await page.waitForTimeout(200);
   assert.equal(await page.locator('#form > details.sec:has(summary:text-is("Rücken"))').evaluate((e) => e.open), true);
-  // Kopfleiste: Reihenfolge von rechts: Drucken, Sprache, Zurücksetzen, Einstellungen, Daten übernehmen, Projekt; kein Link zum Konfigurator
+  // Kopfleiste (gemeinsame Seite): Projekt, Daten übernehmen, Sonstiges, Einstellungen, Sprache; "Neues Projekt" steckt im Menü Projekt, Drucken steht vorn bei der Hülle
   const ids = await page.evaluate(() => [...document.querySelectorAll('.top nav > *')].map((e) => e.id || (e.querySelector && e.querySelector('summary') ? e.querySelector('summary').textContent.trim() : '')));
-  assert.deepEqual(ids.filter(Boolean).slice(-6), ['Projekt', 'Daten übernehmen', 'bSettings', 'bReset', 'langMenu', 'bPrint']);
+  assert.deepEqual(ids.filter(Boolean).slice(-5), ['Projekt', 'Daten übernehmen', 'Sonstiges', 'bSettings', 'langMenu']);
+  assert.equal(await page.locator('.top #bPrint').isVisible(), true); assert.equal(await page.locator('.top details.menu #bReset').count(), 1);
   assert.equal(await page.locator('.top a').count(), 0, 'Der Link zum Konfigurator ist entfernt');
   assert.match(await page.locator('h1').textContent(), /DiscMenu-Builder/);
 
@@ -159,14 +161,14 @@ const url = 'file://' + path.resolve(__dirname, '..', '..', 'app', 'index.html')
   await page.fill('[data-k=title]', 'Mein Spiel'); await page.waitForTimeout(100);
   assert.match(await page.locator('#saveInfo').textContent(), /ungespeichert/);
   await page.click('.menu summary:has-text("Projekt")'); await page.click('#bSave');
-  await page.waitForFunction(() => /gespeichert: mein-spiel-cover\.zip/.test(document.querySelector('#saveInfo').textContent));
+  await page.waitForFunction(() => /gespeichert: mein-spiel.zip/.test(document.querySelector('#saveInfo').textContent));
   assert.equal(await page.evaluate(() => window.__picks), 1);
   await page.fill('[data-k=title]', 'Mein Spiel 2'); await page.waitForTimeout(100);
   assert.match(await page.locator('#saveInfo').textContent(), /ungespeichert/);
   await page.keyboard.press('Control+s');                                            // Strg+S überschreibt ohne neue Auswahl
-  await page.waitForFunction(() => /gespeichert: mein-spiel-cover\.zip/.test(document.querySelector('#saveInfo').textContent));
+  await page.waitForFunction(() => /gespeichert: mein-spiel.zip/.test(document.querySelector('#saveInfo').textContent));
   assert.equal(await page.evaluate(() => window.__picks), 1, 'keine zweite Dateiauswahl');
-  assert.equal(await page.evaluate(() => window.__files['mein-spiel-cover.zip']), 2, 'dieselbe Datei wurde zweimal geschrieben');
+  assert.equal(await page.evaluate(() => window.__files['mein-spiel.zip']), 2, 'dieselbe Datei wurde zweimal geschrieben');
 
   // Speichern unter: neue Dateiauswahl
   await page.click('.menu summary:has-text("Projekt")'); await page.click('#bProjExport');
@@ -177,7 +179,7 @@ const url = 'file://' + path.resolve(__dirname, '..', '..', 'app', 'index.html')
   await page.click('.menu summary:has-text("Projekt")'); await page.click('#bProjImport');
   await page.waitForFunction(() => /Projekt geöffnet/.test(document.querySelector('#dlg').textContent));
   assert.equal(await page.inputValue('[data-k=title]'), 'Mein Spiel 2');
-  assert.match(await page.locator('#saveInfo').textContent(), /geöffnet: mein-spiel-cover\.zip/);
+  assert.match(await page.locator('#saveInfo').textContent(), /geöffnet: mein-spiel.zip/);
   assert.doesNotMatch(await page.locator('#saveInfo').textContent(), /ungespeichert/);
   await page.click('#dlgX');
 

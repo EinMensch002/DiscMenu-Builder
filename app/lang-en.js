@@ -197,7 +197,8 @@
     'Klick-Sound (optional)': 'Click sound (optional)',
     'Hover-Sound (optional)': 'Hover sound (optional)',
     'Dieses Spiel mit allen Einträgen löschen?': 'Delete this game with all its entries?',
-    'Der Index ergibt sich aus der Reihenfolge der Spiele (0, 1, 2 ...).': 'The index follows the order of the games (0, 1, 2 ...).',
+    'Die Reihenfolge im Menü ergibt sich aus der Liste links (mit den Pfeilen sortieren). In der menu.json zählt index ab 0.': 'The order in the menu follows the list on the left (sort with the arrows). In menu.json, index counts from 0.',
+    'Dein Proxy-Worker ist nicht aktuell: ': 'Your proxy worker is out of date: ',
     'Quelle des Spiels': 'Source of the game',
     'Bestimmt Abzeichen, Farbe und Installationsweg im Menü.': 'Determines badge, colour and installation method in the menu.',
     'Cover (optional)': 'Cover (optional)',
@@ -427,7 +428,6 @@
     'USK auch auf der Rückseite zeigen': 'Also show USK on the back',
     'USK auf der Vorderseite: Deckkraft des Hintergrunds (0 % = nur die Raute)': 'USK on the front: opacity of the background (0 % = diamond only)',
     'Auch die Raute abdunkeln (der Regler gilt dann für das ganze Zeichen)': 'Dim the diamond too (the slider then applies to the whole mark)',
-    'Dein Proxy-Worker ist nicht aktuell: ': 'Your proxy worker is out of date: ',
     'Anleitung: Worker aktualisieren': 'Guide: update the worker',
     /* Rücken */
     'Titel auf dem Rücken': 'Title on the spine',
