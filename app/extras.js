@@ -11,7 +11,7 @@
   const LINKS = {
     sgdb: 'https://www.steamgriddb.com/', brandfetch: 'https://developers.brandfetch.com/', sgdbKey: 'https://www.steamgriddb.com/profile/preferences/api', cf: 'https://dash.cloudflare.com/',
     worker: REPO + '/blob/main/tools/cors-proxy/worker.js', setup: DOCS + '#einrichten-steamgriddb', proxy: DOCS + '#proxy-einrichten-cloudflare-worker',
-    secure: DOCS + '#proxy-auf-die-eigene-seite-beschränken-empfohlen', cors: DOCS + '#proxy-cors', backup: DOCS + '#einstellungen-in-einer-datei-sichern',
+    secure: DOCS + '#proxy-auf-die-eigene-seite-beschränken-empfohlen', update: DOCS + '#worker-aktualisieren', cors: DOCS + '#proxy-cors', backup: DOCS + '#einstellungen-in-einer-datei-sichern',
   };
 
   /* ---------- kleine Hilfen ---------- */
@@ -455,6 +455,15 @@
     browserReady = true;
   })();
 
+  /* #64: Ist der Proxy-Worker veraltet, scheitern Anfragen oft still. Dann steht oben im Dialog ein Hinweis mit Link zur Anleitung. */
+  function workerHint() {
+    const body = $('#dlgBody'), first = body.firstChild;
+    O.workerProblem().then((why) => {
+      if (!why || body.firstChild !== first || !$('#dlg').open) return;          // Dialog inzwischen gewechselt oder geschlossen
+      body.prepend(h('p', { class: 'dmsg err' }, 'Dein Proxy-Worker ist nicht aktuell: ' + why + ' ', ext('Anleitung: Worker aktualisieren', LINKS.update)));
+    });
+  }
+
   /* ---------- Anforderungen von Steam ---------- */
   function openSteam() {
     const input = h('input', { type: 'text', placeholder: 'Spieltitel, Steam-Adresse oder App-ID' }); input.value = App.state.title || '';
@@ -473,7 +482,7 @@
     };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
     openDlg('Anforderungen von Steam', h('div', { class: 'drow' }, input, h('button', { type: 'button', class: 'pri', onclick: go }, 'Suchen')), msg, list,
-      h('p', { class: 'dmsg' }, 'Funktioniert die Suche nicht, hilft ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); openSettings(); } }, '"Verbindung testen" in den Einstellungen'), '.'));
+      h('p', { class: 'dmsg' }, 'Funktioniert die Suche nicht, hilft ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); openSettings(); } }, '"Verbindung testen" in den Einstellungen'), '.')); workerHint();
     if (input.value.trim() && O.settings.proxy) go();
 
     async function showDetails(item) {
@@ -546,7 +555,7 @@
     };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
     openDlg('Daten von GOG', h('div', { class: 'drow' }, input, h('button', { type: 'button', class: 'pri', onclick: go }, 'Suchen')), msg, list,
-      h('p', { class: 'dmsg' }, 'Funktioniert die Suche nicht, hilft ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); openSettings(); } }, '"Verbindung testen" in den Einstellungen'), '.'));
+      h('p', { class: 'dmsg' }, 'Funktioniert die Suche nicht, hilft ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); openSettings(); } }, '"Verbindung testen" in den Einstellungen'), '.')); workerHint();
     if (input.value.trim() && O.settings.proxy) go();
 
     async function showDetails(item) {
@@ -614,7 +623,7 @@
       } catch (e) { say(msg, e.message, true); }
     };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
-    openDlg('Bild bei SteamGridDB suchen: ' + TARGET_NAME[key], h('div', { class: 'drow' }, input, h('button', { type: 'button', class: 'pri', onclick: go }, 'Suchen')), msg, list);
+    openDlg('Bild bei SteamGridDB suchen: ' + TARGET_NAME[key], h('div', { class: 'drow' }, input, h('button', { type: 'button', class: 'pri', onclick: go }, 'Suchen')), msg, list); workerHint();
     if (input.value && O.settings.key) go();
 
     function gallery(game) {

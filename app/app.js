@@ -146,12 +146,19 @@
     });
   }
 
+  /* Neues Projekt: alle Abschnitte eingeklappt, damit man zuerst die Übersicht sieht (#58) */
+  function collapseSections() { $$('#form > details.sec').forEach((d) => { d.open = false; }); }
+
   /* Sprungleiste: ein Knopf je Bereich, öffnet ihn und springt hin (bei Sprachwechsel neu aufgebaut, damit die Namen zur Sprache passen) */
   function buildJump() {
     const nav = $('#jump'); if (!nav) return;
     nav.replaceChildren(...$$('#form > details.sec').map((d) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = d.querySelector('summary').textContent.trim();
-      b.addEventListener('click', () => { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      b.addEventListener('click', () => {
+        d.open = true;
+        const top = $('header.top'), cover = top ? top.getBoundingClientRect().bottom : 0, bar = nav.getBoundingClientRect().height;
+        window.scrollTo({ top: Math.max(0, window.scrollY + d.getBoundingClientRect().top - cover - bar - 8), behavior: 'smooth' });
+      });
       return b;
     }));
   }
@@ -373,6 +380,7 @@
     setImg($('#frontUsk'), usk);
     setImg($('#frontUskBg'), usk && Number(state.uskOpacity) > 0 ? usk.replace(/\.svg$/, '_bg.svg') : '');
     $('#frontUskBg').style.opacity = String(Number(state.uskOpacity) / 100);
+    $('#frontUsk').style.opacity = state.uskDimAll ? String(Number(state.uskOpacity) / 100) : '';        // "Auch die Raute abdunkeln"
     setImg($('#backUsk'), state.uskBack ? usk : '');
     $('#frontCropBox').hidden = state.frontFit !== 'crop';
     setImg($('#discLogo'), 'assets/images/disc/' + C.DISCS[state.disc]);
@@ -637,6 +645,7 @@
       state = C.defaultState();
       hooks.reset.forEach((f) => f());
       syncControls();
+      collapseSections();
       render();
     });
     window.addEventListener('resize', fitPreview);
@@ -754,6 +763,7 @@
     removeBackground(key) { return removeBackground(key); },
     onReset(f) { hooks.reset.push(f); },
     buildJump,
+    collapseSections,
     get images() { return images; },
     touch() { changed(); },
     clearImage(key) { clearImage(key); renderDrops(); changed(); },
