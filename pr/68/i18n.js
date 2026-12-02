@@ -127,8 +127,12 @@
   }
 
   function init() {
-    let code = 'de';
-    try { code = localStorage.getItem(STORE) || 'de'; } catch (e) { /* egal */ }
+    let code = '';
+    try { code = localStorage.getItem(STORE) || ''; } catch (e) { /* egal */ }
+    if (!code) {                // erster Besuch: Sprache des Browsers, wenn es ein Sprachpaket gibt, sonst Englisch
+      const wanted = (root.navigator && (root.navigator.languages || [root.navigator.language])) || [];
+      code = wanted.map((l) => String(l || '').slice(0, 2).toLowerCase()).find((l) => packs[l]) || (packs.en ? 'en' : 'de');
+    }
     const q = new URLSearchParams(root.location ? root.location.search : '').get('lang');
     if (q && packs[q]) code = q;
     start();

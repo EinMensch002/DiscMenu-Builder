@@ -495,6 +495,8 @@ body[data-view="menu"] [data-view="cover"], body[data-view="cover"] [data-view="
 /* recipe.json bearbeiten: Bereiche als Reiter, Textfeld für JSON */
 #dlg .seg button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
 #dlg textarea.code { width: 100%; min-height: 50vh; font: 12px/1.45 ui-monospace, Consolas, monospace; padding: 10px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+/* zugehöriger Haken direkt unter einem Regler, eingerückt mit Linie (z. B. "Auch die Raute abdunkeln") */
+.chk.sub { margin: -6px 0 12px 10px; padding-left: 10px; border-left: 2px solid var(--line); font-size: 12.5px; }
 
 </style>
 <style>
@@ -707,7 +709,7 @@ body[data-view="menu"] [data-view="cover"], body[data-view="cover"] [data-view="
   <!-- Knöpfe, die nur zu einem Bereich gehören, stehen links neben dem Umschalter -->
   <button type="button" id="bPrev" class="pri" data-view="menu" title="Zeigt das Menü, wie es auf der Disc aussieht, mit simulierter Installation">Vorschau</button>
   <button type="button" id="bPrint" class="pri" data-view="cover">Drucken</button>
-  <span class="ver" id="ver" title="Stand dieser Seite: zeigt, welche Version geladen wurde">Version pr68-d73cb25</span>
+  <span class="ver" id="ver" title="Stand dieser Seite: zeigt, welche Version geladen wurde">Version pr68-8299ee6</span>
   <!-- Rechts: gleich in beiden Bereichen, alles gilt für das ganze Projekt (Menü und Hülle) -->
   <nav>
     <span class="saveinfo" id="autoInfo" aria-live="polite"></span>
@@ -846,8 +848,9 @@ body[data-view="menu"] [data-view="cover"], body[data-view="cover"] [data-view="
       <label class="f"><span class="lab">USK-Altersfreigabe</span>
         <select data-k="usk"><option value="none">Keine anzeigen</option><option value="0">ab 0 Jahren</option><option value="6">ab 6 Jahren</option><option value="12">ab 12 Jahren</option><option value="16">ab 16 Jahren</option><option value="18">ab 18 Jahren</option></select></label>
       <label class="chk"><input type="checkbox" data-k="uskBack"> USK auch auf der Rückseite zeigen</label>
-      <label class="f"><span class="lab">Hintergrund der USK auf der Vorderseite (Deckkraft, 0 % = nur die Raute)</span>
+      <label class="f"><span class="lab">USK auf der Vorderseite: Deckkraft des Hintergrunds (0 % = nur die Raute)</span>
         <div class="slide"><input type="range" data-k="uskOpacity" min="0" max="100" step="5"><input type="text" data-k="uskOpacity" size="4"></div></label>
+      <label class="chk sub"><input type="checkbox" data-k="uskDimAll"> Auch die Raute abdunkeln (der Regler gilt dann für das ganze Zeichen)</label>
     </details>
 
     <details class="sec" open>
@@ -1155,8 +1158,12 @@ body[data-view="menu"] [data-view="cover"], body[data-view="cover"] [data-view="
   }
 
   function init() {
-    let code = 'de';
-    try { code = localStorage.getItem(STORE) || 'de'; } catch (e) { /* egal */ }
+    let code = '';
+    try { code = localStorage.getItem(STORE) || ''; } catch (e) { /* egal */ }
+    if (!code) {                // erster Besuch: Sprache des Browsers, wenn es ein Sprachpaket gibt, sonst Englisch
+      const wanted = (root.navigator && (root.navigator.languages || [root.navigator.language])) || [];
+      code = wanted.map((l) => String(l || '').slice(0, 2).toLowerCase()).find((l) => packs[l]) || (packs.en ? 'en' : 'de');
+    }
     const q = new URLSearchParams(root.location ? root.location.search : '').get('lang');
     if (q && packs[q]) code = q;
     start();
@@ -1597,7 +1604,10 @@ body[data-view="menu"] [data-view="cover"], body[data-view="cover"] [data-view="
     'Keine anzeigen': 'Show none',
     'ab 0 Jahren': 'from age 0', 'ab 6 Jahren': 'from age 6', 'ab 12 Jahren': 'from age 12', 'ab 16 Jahren': 'from age 16', 'ab 18 Jahren': 'from age 18',
     'USK auch auf der Rückseite zeigen': 'Also show USK on the back',
-    'Hintergrund der USK auf der Vorderseite (Deckkraft, 0 % = nur die Raute)': 'USK background on the front (opacity, 0 % = diamond only)',
+    'USK auf der Vorderseite: Deckkraft des Hintergrunds (0 % = nur die Raute)': 'USK on the front: opacity of the background (0 % = diamond only)',
+    'Auch die Raute abdunkeln (der Regler gilt dann für das ganze Zeichen)': 'Dim the diamond too (the slider then applies to the whole mark)',
+    'Dein Proxy-Worker ist nicht aktuell: ': 'Your proxy worker is out of date: ',
+    'Anleitung: Worker aktualisieren': 'Guide: update the worker',
     /* Rücken */
     'Titel auf dem Rücken': 'Title on the spine',
     'Oben (unter dem Logo)': 'Top (below the logo)',
@@ -2491,7 +2501,7 @@ body[data-view="menu"] [data-view="cover"], body[data-view="cover"] [data-view="
     return {
       caseType: 'normal', disc: 'dvd', lang: 'de', theme: 'glass', gogText: true, gogSpine: 'match', pcColor: 'auto', provider: 'gog', title: '', copyright: '© 2026 Fanpresse. All rights reserved. Trademarks belong to their respective owners.',
       custom: { back: '130', spine: '14', front: '129', h: '183' },
-      usk: '0', uskOpacity: '100', frontFit: 'stretch', frontZoom: '100', frontX: '50', frontY: '50', uskBack: true, spineLogo: 'fixed', cropMarks: true, foldLines: true, breakHw: false,
+      usk: '0', uskOpacity: '100', frontFit: 'stretch', frontZoom: '100', frontX: '50', frontY: '50', uskBack: true, uskDimAll: false, spineLogo: 'fixed', cropMarks: true, foldLines: true, breakHw: false,
       back: defaultBack(),
       features: ['single_player'],
       os: { win: ['10', '11'], mac: false, linux: false, x64: true },
@@ -2755,6 +2765,16 @@ body[data-view="menu"] [data-view="cover"], body[data-view="cover"] [data-view="
     return info.version > WORKER_VERSION ? { warn: true, text: 'Version ' + info.version + ' (neuer als dieses Tool)' } : { text: 'Version ' + info.version + ' (aktuell)' };
   }
 
+  /* Stand des Proxy-Workers für Hinweise in den Such-Dialogen (Steam, GOG, SteamGridDB, Beschreibungen): einmal je Seite und Proxy-Adresse geprüft.
+     Ergebnis: null (in Ordnung oder kein Proxy eingetragen) oder der Grund, z. B. "Proxy-Worker Version 1, aktuell ist 2 …". Ein veralteter Worker lässt
+     Anfragen sonst still scheitern (leere Treffer, fehlende Bilder). */
+  let workerState = null;
+  function workerProblem() {
+    if (!settings.proxy) return Promise.resolve(null);
+    if (!workerState || workerState.proxy !== settings.proxy) workerState = { proxy: settings.proxy, p: checkWorker().then(() => null, (e) => e.message) };
+    return workerState.p;
+  }
+
   /* Verbindungstest für die Einstellungen: jeder Dienst einzeln, damit man sieht, woran es liegt */
   async function testConnection() {
     const out = [];
@@ -2773,7 +2793,7 @@ body[data-view="menu"] [data-view="cover"], body[data-view="cover"] [data-view="
     await run('Übersetzung (MyMemory)', async () => { const r = await fetch('https://api.mymemory.translated.net/get?langpair=en%7Cde&q=Hello'); if (!r.ok) throw new Error('MyMemory hat mit Fehler ' + r.status + ' geantwortet.'); return 'erreichbar'; });
     await run('Wikidata (Publisher-Logos)', async () => { await logoSearch('Valve'); return 'erreichbar'; });
     if (settings.brandfetch) await run('Brandfetch', async () => { const r = await brandSearch('Valve'); return 'erreichbar, ' + r.length + ' Treffer für den Test'; });
-    else out.push({ name: 'Brandfetch', ok: true, text: 'Keine Client-ID eingetragen (optional).' });
+    else out.push({ name: 'Brandfetch', ok: true, warn: true, text: 'Keine Client-ID eingetragen (optional).' });        // kein Fehler, soll aber auffallen (gelb)
     return out;
   }
 
@@ -3126,7 +3146,7 @@ body[data-view="menu"] [data-view="cover"], body[data-view="cover"] [data-view="
     })).filter((x) => x.url && x.label);
   }
 
-  const api = { brandSearch, logoSearch, commonsUrl, commonsImageUrl, settings, net, sgGet, sgSearch, sgImages, sortImages, fetchBlob, steamSearch, steamDetails, parseSteamRef, shorten, testConnection, checkResponse, parseRequirements, parseSize, parseWindows, steamFeatures, steamPatch, steamPatchBoth, steamUsk, keepManualFeatures, checkWorker, WORKER_VERSION, REQUIRED_HOSTS, gogSearch, parseGogRef, gogGame, gogDetails, gogImages, SG_KINDS };
+  const api = { workerProblem, brandSearch, logoSearch, commonsUrl, commonsImageUrl, settings, net, sgGet, sgSearch, sgImages, sortImages, fetchBlob, steamSearch, steamDetails, parseSteamRef, shorten, testConnection, checkResponse, parseRequirements, parseSize, parseWindows, steamFeatures, steamPatch, steamPatchBoth, steamUsk, keepManualFeatures, checkWorker, WORKER_VERSION, REQUIRED_HOSTS, gogSearch, parseGogRef, gogGame, gogDetails, gogImages, SG_KINDS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CoverOnline = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -3727,12 +3747,19 @@ body[data-view="menu"] [data-view="cover"], body[data-view="cover"] [data-view="
     });
   }
 
+  /* Neues Projekt: alle Abschnitte eingeklappt, damit man zuerst die Übersicht sieht (#58) */
+  function collapseSections() { $$('#form > details.sec').forEach((d) => { d.open = false; }); }
+
   /* Sprungleiste: ein Knopf je Bereich, öffnet ihn und springt hin (bei Sprachwechsel neu aufgebaut, damit die Namen zur Sprache passen) */
   function buildJump() {
     const nav = $('#jump'); if (!nav) return;
     nav.replaceChildren(...$$('#form > details.sec').map((d) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = d.querySelector('summary').textContent.trim();
-      b.addEventListener('click', () => { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      b.addEventListener('click', () => {
+        d.open = true;
+        const top = $('header.top'), cover = top ? top.getBoundingClientRect().bottom : 0, bar = nav.getBoundingClientRect().height;
+        window.scrollTo({ top: Math.max(0, window.scrollY + d.getBoundingClientRect().top - cover - bar - 8), behavior: 'smooth' });
+      });
       return b;
     }));
   }
@@ -3954,6 +3981,7 @@ body[data-view="menu"] [data-view="cover"], body[data-view="cover"] [data-view="
     setImg($('#frontUsk'), usk);
     setImg($('#frontUskBg'), usk && Number(state.uskOpacity) > 0 ? usk.replace(/\.svg$/, '_bg.svg') : '');
     $('#frontUskBg').style.opacity = String(Number(state.uskOpacity) / 100);
+    $('#frontUsk').style.opacity = state.uskDimAll ? String(Number(state.uskOpacity) / 100) : '';        // "Auch die Raute abdunkeln"
     setImg($('#backUsk'), state.uskBack ? usk : '');
     $('#frontCropBox').hidden = state.frontFit !== 'crop';
     setImg($('#discLogo'), 'assets/images/disc/' + C.DISCS[state.disc]);
@@ -4218,6 +4246,7 @@ body[data-view="menu"] [data-view="cover"], body[data-view="cover"] [data-view="
       state = C.defaultState();
       hooks.reset.forEach((f) => f());
       syncControls();
+      collapseSections();
       render();
     });
     window.addEventListener('resize', fitPreview);
@@ -4335,6 +4364,7 @@ body[data-view="menu"] [data-view="cover"], body[data-view="cover"] [data-view="
     removeBackground(key) { return removeBackground(key); },
     onReset(f) { hooks.reset.push(f); },
     buildJump,
+    collapseSections,
     get images() { return images; },
     touch() { changed(); },
     clearImage(key) { clearImage(key); renderDrops(); changed(); },
@@ -6552,7 +6582,7 @@ else window.CORE = CORE;                    // auch für project.js und extras.j
   const LINKS = {
     sgdb: 'https://www.steamgriddb.com/', brandfetch: 'https://developers.brandfetch.com/', sgdbKey: 'https://www.steamgriddb.com/profile/preferences/api', cf: 'https://dash.cloudflare.com/',
     worker: REPO + '/blob/main/tools/cors-proxy/worker.js', setup: DOCS + '#einrichten-steamgriddb', proxy: DOCS + '#proxy-einrichten-cloudflare-worker',
-    secure: DOCS + '#proxy-auf-die-eigene-seite-beschränken-empfohlen', cors: DOCS + '#proxy-cors', backup: DOCS + '#einstellungen-in-einer-datei-sichern',
+    secure: DOCS + '#proxy-auf-die-eigene-seite-beschränken-empfohlen', update: DOCS + '#worker-aktualisieren', cors: DOCS + '#proxy-cors', backup: DOCS + '#einstellungen-in-einer-datei-sichern',
   };
 
   /* ---------- kleine Hilfen ---------- */
@@ -6996,6 +7026,15 @@ else window.CORE = CORE;                    // auch für project.js und extras.j
     browserReady = true;
   })();
 
+  /* #64: Ist der Proxy-Worker veraltet, scheitern Anfragen oft still. Dann steht oben im Dialog ein Hinweis mit Link zur Anleitung. */
+  function workerHint() {
+    const body = $('#dlgBody'), first = body.firstChild;
+    O.workerProblem().then((why) => {
+      if (!why || body.firstChild !== first || !$('#dlg').open) return;          // Dialog inzwischen gewechselt oder geschlossen
+      body.prepend(h('p', { class: 'dmsg err' }, 'Dein Proxy-Worker ist nicht aktuell: ' + why + ' ', ext('Anleitung: Worker aktualisieren', LINKS.update)));
+    });
+  }
+
   /* ---------- Anforderungen von Steam ---------- */
   function openSteam() {
     const input = h('input', { type: 'text', placeholder: 'Spieltitel, Steam-Adresse oder App-ID' }); input.value = App.state.title || '';
@@ -7014,7 +7053,7 @@ else window.CORE = CORE;                    // auch für project.js und extras.j
     };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
     openDlg('Anforderungen von Steam', h('div', { class: 'drow' }, input, h('button', { type: 'button', class: 'pri', onclick: go }, 'Suchen')), msg, list,
-      h('p', { class: 'dmsg' }, 'Funktioniert die Suche nicht, hilft ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); openSettings(); } }, '"Verbindung testen" in den Einstellungen'), '.'));
+      h('p', { class: 'dmsg' }, 'Funktioniert die Suche nicht, hilft ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); openSettings(); } }, '"Verbindung testen" in den Einstellungen'), '.')); workerHint();
     if (input.value.trim() && O.settings.proxy) go();
 
     async function showDetails(item) {
@@ -7087,7 +7126,7 @@ else window.CORE = CORE;                    // auch für project.js und extras.j
     };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
     openDlg('Daten von GOG', h('div', { class: 'drow' }, input, h('button', { type: 'button', class: 'pri', onclick: go }, 'Suchen')), msg, list,
-      h('p', { class: 'dmsg' }, 'Funktioniert die Suche nicht, hilft ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); openSettings(); } }, '"Verbindung testen" in den Einstellungen'), '.'));
+      h('p', { class: 'dmsg' }, 'Funktioniert die Suche nicht, hilft ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); openSettings(); } }, '"Verbindung testen" in den Einstellungen'), '.')); workerHint();
     if (input.value.trim() && O.settings.proxy) go();
 
     async function showDetails(item) {
@@ -7155,7 +7194,7 @@ else window.CORE = CORE;                    // auch für project.js und extras.j
       } catch (e) { say(msg, e.message, true); }
     };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
-    openDlg('Bild bei SteamGridDB suchen: ' + TARGET_NAME[key], h('div', { class: 'drow' }, input, h('button', { type: 'button', class: 'pri', onclick: go }, 'Suchen')), msg, list);
+    openDlg('Bild bei SteamGridDB suchen: ' + TARGET_NAME[key], h('div', { class: 'drow' }, input, h('button', { type: 'button', class: 'pri', onclick: go }, 'Suchen')), msg, list); workerHint();
     if (input.value && O.settings.key) go();
 
     function gallery(game) {

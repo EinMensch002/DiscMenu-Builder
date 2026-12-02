@@ -488,3 +488,5 @@ body[data-view="menu"] [data-view="cover"], body[data-view="cover"] [data-view="
 /* recipe.json bearbeiten: Bereiche als Reiter, Textfeld für JSON */
 #dlg .seg button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
 #dlg textarea.code { width: 100%; min-height: 50vh; font: 12px/1.45 ui-monospace, Consolas, monospace; padding: 10px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+/* zugehöriger Haken direkt unter einem Regler, eingerückt mit Linie (z. B. "Auch die Raute abdunkeln") */
+.chk.sub { margin: -6px 0 12px 10px; padding-left: 10px; border-left: 2px solid var(--line); font-size: 12.5px; }

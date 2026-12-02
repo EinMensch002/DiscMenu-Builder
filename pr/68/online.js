@@ -124,6 +124,16 @@
     return info.version > WORKER_VERSION ? { warn: true, text: 'Version ' + info.version + ' (neuer als dieses Tool)' } : { text: 'Version ' + info.version + ' (aktuell)' };
   }
 
+  /* Stand des Proxy-Workers für Hinweise in den Such-Dialogen (Steam, GOG, SteamGridDB, Beschreibungen): einmal je Seite und Proxy-Adresse geprüft.
+     Ergebnis: null (in Ordnung oder kein Proxy eingetragen) oder der Grund, z. B. "Proxy-Worker Version 1, aktuell ist 2 …". Ein veralteter Worker lässt
+     Anfragen sonst still scheitern (leere Treffer, fehlende Bilder). */
+  let workerState = null;
+  function workerProblem() {
+    if (!settings.proxy) return Promise.resolve(null);
+    if (!workerState || workerState.proxy !== settings.proxy) workerState = { proxy: settings.proxy, p: checkWorker().then(() => null, (e) => e.message) };
+    return workerState.p;
+  }
+
   /* Verbindungstest für die Einstellungen: jeder Dienst einzeln, damit man sieht, woran es liegt */
   async function testConnection() {
     const out = [];
@@ -142,7 +152,7 @@
     await run('Übersetzung (MyMemory)', async () => { const r = await fetch('https://api.mymemory.translated.net/get?langpair=en%7Cde&q=Hello'); if (!r.ok) throw new Error('MyMemory hat mit Fehler ' + r.status + ' geantwortet.'); return 'erreichbar'; });
     await run('Wikidata (Publisher-Logos)', async () => { await logoSearch('Valve'); return 'erreichbar'; });
     if (settings.brandfetch) await run('Brandfetch', async () => { const r = await brandSearch('Valve'); return 'erreichbar, ' + r.length + ' Treffer für den Test'; });
-    else out.push({ name: 'Brandfetch', ok: true, text: 'Keine Client-ID eingetragen (optional).' });
+    else out.push({ name: 'Brandfetch', ok: true, warn: true, text: 'Keine Client-ID eingetragen (optional).' });        // kein Fehler, soll aber auffallen (gelb)
     return out;
   }
 
@@ -495,7 +505,7 @@
     })).filter((x) => x.url && x.label);
   }
 
-  const api = { brandSearch, logoSearch, commonsUrl, commonsImageUrl, settings, net, sgGet, sgSearch, sgImages, sortImages, fetchBlob, steamSearch, steamDetails, parseSteamRef, shorten, testConnection, checkResponse, parseRequirements, parseSize, parseWindows, steamFeatures, steamPatch, steamPatchBoth, steamUsk, keepManualFeatures, checkWorker, WORKER_VERSION, REQUIRED_HOSTS, gogSearch, parseGogRef, gogGame, gogDetails, gogImages, SG_KINDS };
+  const api = { workerProblem, brandSearch, logoSearch, commonsUrl, commonsImageUrl, settings, net, sgGet, sgSearch, sgImages, sortImages, fetchBlob, steamSearch, steamDetails, parseSteamRef, shorten, testConnection, checkResponse, parseRequirements, parseSize, parseWindows, steamFeatures, steamPatch, steamPatchBoth, steamUsk, keepManualFeatures, checkWorker, WORKER_VERSION, REQUIRED_HOSTS, gogSearch, parseGogRef, gogGame, gogDetails, gogImages, SG_KINDS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CoverOnline = api;
 })(typeof window !== 'undefined' ? window : globalThis);

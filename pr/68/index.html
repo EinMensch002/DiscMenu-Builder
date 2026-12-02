@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DiscMenu-Builder – Menü und Hülle für Spiele-Discs</title>
-<link rel="stylesheet" href="style.css?v=pr68-d73cb25">
-<link rel="stylesheet" href="menu.css?v=pr68-d73cb25">
+<link rel="stylesheet" href="style.css?v=pr68-8299ee6">
+<link rel="stylesheet" href="menu.css?v=pr68-8299ee6">
 </head>
 <body data-view="menu">
 <script>/* Ansicht sofort setzen (kein Aufblitzen der falschen Seite), Einzelheiten in shell.js */ if (/^#(huelle|cover)$/i.test(location.hash)) document.body.dataset.view = 'cover';</script>
@@ -17,7 +17,7 @@
   <!-- Knöpfe, die nur zu einem Bereich gehören, stehen links neben dem Umschalter -->
   <button type="button" id="bPrev" class="pri" data-view="menu" title="Zeigt das Menü, wie es auf der Disc aussieht, mit simulierter Installation">Vorschau</button>
   <button type="button" id="bPrint" class="pri" data-view="cover">Drucken</button>
-  <span class="ver" id="ver" title="Stand dieser Seite: zeigt, welche Version geladen wurde">Version pr68-d73cb25</span>
+  <span class="ver" id="ver" title="Stand dieser Seite: zeigt, welche Version geladen wurde">Version pr68-8299ee6</span>
   <!-- Rechts: gleich in beiden Bereichen, alles gilt für das ganze Projekt (Menü und Hülle) -->
   <nav>
     <span class="saveinfo" id="autoInfo" aria-live="polite"></span>
@@ -156,8 +156,9 @@
       <label class="f"><span class="lab">USK-Altersfreigabe</span>
         <select data-k="usk"><option value="none">Keine anzeigen</option><option value="0">ab 0 Jahren</option><option value="6">ab 6 Jahren</option><option value="12">ab 12 Jahren</option><option value="16">ab 16 Jahren</option><option value="18">ab 18 Jahren</option></select></label>
       <label class="chk"><input type="checkbox" data-k="uskBack"> USK auch auf der Rückseite zeigen</label>
-      <label class="f"><span class="lab">Hintergrund der USK auf der Vorderseite (Deckkraft, 0 % = nur die Raute)</span>
+      <label class="f"><span class="lab">USK auf der Vorderseite: Deckkraft des Hintergrunds (0 % = nur die Raute)</span>
         <div class="slide"><input type="range" data-k="uskOpacity" min="0" max="100" step="5"><input type="text" data-k="uskOpacity" size="4"></div></label>
+      <label class="chk sub"><input type="checkbox" data-k="uskDimAll"> Auch die Raute abdunkeln (der Regler gilt dann für das ganze Zeichen)</label>
     </details>
 
     <details class="sec" open>
@@ -334,19 +335,19 @@
 
 <dialog id="dlg"><div class="dh"><h2 id="dlgTitle"></h2><button type="button" id="dlgX">Schließen</button></div><div id="dlgBody"></div></dialog>
 
-<script src="i18n.js?v=pr68-d73cb25"></script>
-<script src="lang-en.js?v=pr68-d73cb25"></script>
-<script src="core.js?v=pr68-d73cb25"></script>
-<script src="zip.js?v=pr68-d73cb25"></script>
-<script src="online.js?v=pr68-d73cb25"></script>
-<script src="files.js?v=pr68-d73cb25"></script>
-<script src="back-design.js?v=pr68-d73cb25"></script>
-<script src="app.js?v=pr68-d73cb25"></script>
-<script src="back-editor.js?v=pr68-d73cb25"></script>
-<script src="menu-core.js?v=pr68-d73cb25"></script>
-<script src="menu.js?v=pr68-d73cb25"></script>
-<script src="project.js?v=pr68-d73cb25"></script>
-<script src="extras.js?v=pr68-d73cb25"></script>
-<script src="shell.js?v=pr68-d73cb25"></script>
+<script src="i18n.js?v=pr68-8299ee6"></script>
+<script src="lang-en.js?v=pr68-8299ee6"></script>
+<script src="core.js?v=pr68-8299ee6"></script>
+<script src="zip.js?v=pr68-8299ee6"></script>
+<script src="online.js?v=pr68-8299ee6"></script>
+<script src="files.js?v=pr68-8299ee6"></script>
+<script src="back-design.js?v=pr68-8299ee6"></script>
+<script src="app.js?v=pr68-8299ee6"></script>
+<script src="back-editor.js?v=pr68-8299ee6"></script>
+<script src="menu-core.js?v=pr68-8299ee6"></script>
+<script src="menu.js?v=pr68-8299ee6"></script>
+<script src="project.js?v=pr68-8299ee6"></script>
+<script src="extras.js?v=pr68-8299ee6"></script>
+<script src="shell.js?v=pr68-8299ee6"></script>
 </body>
 </html>

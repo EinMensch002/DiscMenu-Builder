@@ -425,7 +425,10 @@
     'Keine anzeigen': 'Show none',
     'ab 0 Jahren': 'from age 0', 'ab 6 Jahren': 'from age 6', 'ab 12 Jahren': 'from age 12', 'ab 16 Jahren': 'from age 16', 'ab 18 Jahren': 'from age 18',
     'USK auch auf der Rückseite zeigen': 'Also show USK on the back',
-    'Hintergrund der USK auf der Vorderseite (Deckkraft, 0 % = nur die Raute)': 'USK background on the front (opacity, 0 % = diamond only)',
+    'USK auf der Vorderseite: Deckkraft des Hintergrunds (0 % = nur die Raute)': 'USK on the front: opacity of the background (0 % = diamond only)',
+    'Auch die Raute abdunkeln (der Regler gilt dann für das ganze Zeichen)': 'Dim the diamond too (the slider then applies to the whole mark)',
+    'Dein Proxy-Worker ist nicht aktuell: ': 'Your proxy worker is out of date: ',
+    'Anleitung: Worker aktualisieren': 'Guide: update the worker',
     /* Rücken */
     'Titel auf dem Rücken': 'Title on the spine',
     'Oben (unter dem Logo)': 'Top (below the logo)',
