@@ -308,6 +308,10 @@
       await applyProject({ kind: 'project', menu: { state: rec.menu.state, assets: new Map(rec.menu.assets || []), counter: rec.menu.counter }, cover: { state: rec.cover.state, images: await blobImages(rec.cover.images) }, link: rec.link });
       auto.textContent = 'Projekt aus dem Browser-Speicher geladen';
     }
+    // erster Besuch überhaupt: alle Abschnitte eingeklappt, erst einmal die Übersicht (#58). Danach merkt sich der Browser, dass die Seite bekannt ist.
+    let seen = true;
+    try { seen = !!localStorage.getItem('discmenu-seen'); localStorage.setItem('discmenu-seen', '1'); } catch (e) { /* Speicher gesperrt: nichts einklappen */ }
+    if (!seen && !(rec && rec.menu && rec.cover)) App.collapseSections();
   }
 
   /* --- Speichern, Speichern unter, Öffnen ---
@@ -453,6 +457,7 @@
     try { await loadFromBrowser(); } catch (e) { /* kein Speicher vorhanden oder gesperrt: dann eben ohne */ }
     menuChanges = 0; markSaved(); showInfo();                        // das Laden aus dem Browser zählt nicht als ungespeicherte Änderung der Datei
     browserReady = true;
+    document.documentElement.dataset.ready = '1';          // Start fertig (Projekt aus dem Browser geladen), Tests warten darauf
   })();
 
   /* #64: Ist der Proxy-Worker veraltet, scheitern Anfragen oft still. Dann steht oben im Dialog ein Hinweis mit Link zur Anleitung. */

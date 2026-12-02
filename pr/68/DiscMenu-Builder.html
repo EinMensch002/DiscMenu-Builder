@@ -709,7 +709,7 @@ body[data-view="menu"] [data-view="cover"], body[data-view="cover"] [data-view="
   <!-- Knöpfe, die nur zu einem Bereich gehören, stehen links neben dem Umschalter -->
   <button type="button" id="bPrev" class="pri" data-view="menu" title="Zeigt das Menü, wie es auf der Disc aussieht, mit simulierter Installation">Vorschau</button>
   <button type="button" id="bPrint" class="pri" data-view="cover">Drucken</button>
-  <span class="ver" id="ver" title="Stand dieser Seite: zeigt, welche Version geladen wurde">Version pr68-8299ee6</span>
+  <span class="ver" id="ver" title="Stand dieser Seite: zeigt, welche Version geladen wurde">Version pr68-c3e6231</span>
   <!-- Rechts: gleich in beiden Bereichen, alles gilt für das ganze Projekt (Menü und Hülle) -->
   <nav>
     <span class="saveinfo" id="autoInfo" aria-live="polite"></span>
@@ -1376,7 +1376,8 @@ body[data-view="menu"] [data-view="cover"], body[data-view="cover"] [data-view="
     'Klick-Sound (optional)': 'Click sound (optional)',
     'Hover-Sound (optional)': 'Hover sound (optional)',
     'Dieses Spiel mit allen Einträgen löschen?': 'Delete this game with all its entries?',
-    'Der Index ergibt sich aus der Reihenfolge der Spiele (0, 1, 2 ...).': 'The index follows the order of the games (0, 1, 2 ...).',
+    'Die Reihenfolge im Menü ergibt sich aus der Liste links (mit den Pfeilen sortieren). In der menu.json zählt index ab 0.': 'The order in the menu follows the list on the left (sort with the arrows). In menu.json, index counts from 0.',
+    'Dein Proxy-Worker ist nicht aktuell: ': 'Your proxy worker is out of date: ',
     'Quelle des Spiels': 'Source of the game',
     'Bestimmt Abzeichen, Farbe und Installationsweg im Menü.': 'Determines badge, colour and installation method in the menu.',
     'Cover (optional)': 'Cover (optional)',
@@ -1606,7 +1607,6 @@ body[data-view="menu"] [data-view="cover"], body[data-view="cover"] [data-view="
     'USK auch auf der Rückseite zeigen': 'Also show USK on the back',
     'USK auf der Vorderseite: Deckkraft des Hintergrunds (0 % = nur die Raute)': 'USK on the front: opacity of the background (0 % = diamond only)',
     'Auch die Raute abdunkeln (der Regler gilt dann für das ganze Zeichen)': 'Dim the diamond too (the slider then applies to the whole mark)',
-    'Dein Proxy-Worker ist nicht aktuell: ': 'Your proxy worker is out of date: ',
     'Anleitung: Worker aktualisieren': 'Guide: update the worker',
     /* Rücken */
     'Titel auf dem Rücken': 'Title on the spine',
@@ -5298,7 +5298,7 @@ const CORE = (() => {
     if (!s.games.length) E('Es wird mindestens ein Spiel benötigt.');
     const label = {dlcs:'DLC',patches:'Patch',extras:'Extra'};
     s.games.forEach((g,i) => {
-      const gn = 'Spiel ' + i + ' (' + (g.name.trim() || 'ohne Namen') + ')';
+      const gn = 'Spiel ' + (i + 1) + ' (' + (g.name.trim() || 'ohne Namen') + ')';
       if (!g.name.trim()) E(gn + ': Name fehlt.');
       if (!g.installer.trim()) E(gn + ': Installer-Pfad fehlt.');
       else { const x = relPathIssue(g.installer.trim()); if (x) E(gn + ': Installer-Pfad ' + x + '.'); }
@@ -5402,7 +5402,7 @@ const CORE = (() => {
   function discRefs(s){
     const refs = [], label = {dlcs:'DLC',patches:'Patch',extras:'Extra'}, norm = p => p.trim().replace(/\\/g,'/');
     s.games.forEach((g,i) => {
-      const gn = 'Spiel ' + i + ' (' + (g.name.trim() || 'ohne Namen') + ')';
+      const gn = 'Spiel ' + (i + 1) + ' (' + (g.name.trim() || 'ohne Namen') + ')';
       if (g.installer.trim()) refs.push({where: gn + ', Installer', path: norm(g.installer), mustBeFile: true});
       SECTIONS.forEach(k => g[k].forEach((it,j) => {
         const p = it.path.trim(); if (!p || isUrl(p)) return;
@@ -5584,6 +5584,15 @@ else window.CORE = CORE;                    // auch für project.js und extras.j
 
   /* --- Suche und Bildauswahl ---
      o: {type:'grids'|'heroes', term, title, finishLabel, withDescription, allowNoImage, onDone({game,image,description})} */
+  /* #64: Ist der Proxy-Worker veraltet, scheitern Anfragen oft still. Dann steht oben im Dialog ein Hinweis mit Link zur Anleitung (Prüfung: online.js workerProblem). */
+  function workerHint(){
+    const body = $('#mDlgBody'), first = body.firstChild, O = window.CoverOnline;
+    if (!O || !O.workerProblem) return;
+    O.workerProblem().then(why => {
+      if (!why || body.firstChild !== first || !dlg.open) return;
+      body.prepend(h('p', {class:'issue error'}, 'Dein Proxy-Worker ist nicht aktuell: ' + why + ' ', docLink('Anleitung: Worker aktualisieren', 'steamgriddb.md', 'worker-aktualisieren')));
+    });
+  }
   function sgdbPicker(o){
     const stepSearch = () => {
       const input = h('input', {type:'text', placeholder:'Spieltitel, z. B. Stronghold', value: o.term || ''});
@@ -5603,7 +5612,7 @@ else window.CORE = CORE;                    // auch für project.js und extras.j
       };
       input.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); go(); } });
       openDlg(o.title || 'Bei SteamGridDB suchen', h('div', {class:'row'}, input, h('button', {type:'button', class:'pri', onclick: go}, 'Suchen')), msg, list,
-        h('p', {class:'hint'}, ext('SteamGridDB', LINKS.sgdb), ' · ', docLink('Anleitung', 'steamgriddb.md', 'was-möglich-ist')));
+        h('p', {class:'hint'}, ext('SteamGridDB', LINKS.sgdb), ' · ', docLink('Anleitung', 'steamgriddb.md', 'was-möglich-ist'))); workerHint();
       if (o.term && cfg.key) go();
     };
 
@@ -5766,7 +5775,7 @@ else window.CORE = CORE;                    // auch für project.js und extras.j
     const go = () => { if (input.value.trim()) blk.load(); };
     input.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); go(); } });
     openDlg('Beschreibung suchen', h('div', {class:'row'}, input, h('button', {type:'button', class:'pri', onclick: go}, 'Suchen')), blk.node,
-      h('div', {class:'row'}, h('button', {type:'button', class:'pri', onclick: () => { const t = blk.value(); if (!t){ toast('Es gibt noch keine Beschreibung zum Übernehmen.'); return; } o.onDone(t); closeDlg(); }}, 'Übernehmen')));
+      h('div', {class:'row'}, h('button', {type:'button', class:'pri', onclick: () => { const t = blk.value(); if (!t){ toast('Es gibt noch keine Beschreibung zum Übernehmen.'); return; } o.onDone(t); closeDlg(); }}, 'Übernehmen'))); workerHint();
     go();
   }
   const descBtn = (obj, termFn) => h('button', {type:'button', class:'sm sgbtn', onclick: () => openDescDialog({term: termFn(), onDone: t => { obj.description = t; renderEditor(); touch(); }})}, '🔎 Beschreibung suchen');
@@ -5863,11 +5872,11 @@ else window.CORE = CORE;                    // auch für project.js und extras.j
   }
   function gameForm(g, i){
     return h('div', {},
-      h('div',{class:'row'}, h('h2',{style:'flex:1'}, 'Spiel ' + i),
+      h('div',{class:'row'}, h('h2',{style:'flex:1'}, 'Spiel ' + (i + 1)),          // Anzeige ab 1, in der menu.json bleibt index ab 0
         h('button',{type:'button',class:'sm',onclick:() => { if (move(state.games,i,-1)){ sel = i-1; renderAll(); changed(); } }},'↑'),
         h('button',{type:'button',class:'sm',onclick:() => { if (move(state.games,i,1)){ sel = i+1; renderAll(); changed(); } }},'↓'),
         h('button',{type:'button',class:'sm danger',onclick:() => { if (confirm('Dieses Spiel mit allen Einträgen löschen?')){ state.games.splice(i,1); sel = state.games.length ? Math.min(i, state.games.length-1) : 'disc'; renderAll(); changed(); } }},'Löschen')),
-      h('p',{class:'hint'},'Der Index ergibt sich aus der Reihenfolge der Spiele (0, 1, 2 ...).'),
+      h('p',{class:'hint'},'Die Reihenfolge im Menü ergibt sich aus der Liste links (mit den Pfeilen sortieren). In der menu.json zählt index ab 0.'),
       wrap('Name', txt(g,'name',{ph:'z. B. Stronghold HD'})),
       wrap('Quelle des Spiels', providerSelect(g), PROVIDERS[g.provider || 'gog'].note || 'Bestimmt Abzeichen, Farbe und Installationsweg im Menü.'),
       fileField('Cover (optional)', g, 'cover', {kind:'cover', term: () => g.name, hint:'Wird auf höchstens 800 Pixel verkleinert und als PNG gespeichert.'}),
@@ -5885,7 +5894,7 @@ else window.CORE = CORE;                    // auch für project.js und extras.j
   function renderNav(){
     $('#nav').replaceChildren(
       h('button',{type:'button',class:'nv' + (sel==='disc' ? ' on' : ''),onclick:() => { sel = 'disc'; renderAll(); }}, '⚙ Disc-Einstellungen'),
-      ...state.games.map((g,i) => h('button',{type:'button',class:'nv' + (sel===i ? ' on' : ''),onclick:() => { sel = i; renderAll(); }}, h('b',{},String(i)), ' ', g.name || '(ohne Namen)', providerChip(g))),
+      ...state.games.map((g,i) => h('button',{type:'button',class:'nv' + (sel===i ? ' on' : ''),onclick:() => { sel = i; renderAll(); }}, h('b',{},String(i + 1)), ' ', g.name || '(ohne Namen)', providerChip(g))),
       h('button',{type:'button',class:'nv add',onclick:() => { state.games.push(newGame()); sel = state.games.length-1; renderAll(); changed(); }}, '+ Spiel hinzufügen'),
       h('button',{type:'button',class:'nv add',onclick:addGameViaSgdb}, '🔎 Spiel über SteamGridDB hinzufügen'));
   }
@@ -5960,7 +5969,7 @@ else window.CORE = CORE;                    // auch für project.js und extras.j
     const prefix = h('input', {type:'text', value: !multi && !looksLikeDisc ? folder : '', placeholder:'(Wurzel der Disc)', 'aria-label':'Ordner auf der Disc', style:'max-width:260px'});
     const target = new Map(folders.map(d => {
       const p = plan.find(x => x.game === d), s = h('select', {'aria-label':'Spiel für ' + d},
-        state.games.map((x, i) => h('option', {value: String(i)}, 'zu Spiel ' + i + (x.name ? ': ' + x.name : ''))),
+        state.games.map((x, i) => h('option', {value: String(i)}, 'zu Spiel ' + (i + 1) + (x.name ? ': ' + x.name : ''))),
         h('option', {value:'new'}, 'als neues Spiel anlegen' + (p.gameName ? ': ' + p.gameName : '')),
         h('option', {value:'skip'}, 'nicht übernehmen'));
       s.value = p.gameIndex >= 0 ? String(p.gameIndex) : 'new';
@@ -6011,7 +6020,7 @@ else window.CORE = CORE;                    // auch für project.js und extras.j
     openDlg('Spielordner "' + folder + '"',
       h('p', {class:'hint'}, multi
         ? 'Auf der Disc wurden ' + folders.length + ' Spiel(e) in eigenen Ordnern gefunden. Wähle je Ordner, zu welchem Spiel er gehört. Art, Name und Gruppe lassen sich ändern. Vorhandene Einträge bleiben, neue kommen dazu, ein Installer ersetzt den bisherigen.'
-        : 'Vorschlag für "' + (cur.name || 'Spiel ' + gi) + '". Art, Name und Gruppe lassen sich ändern. Vorhandene Einträge bleiben, neue kommen dazu, ein Installer ersetzt den bisherigen.'),
+        : 'Vorschlag für "' + (cur.name || 'Spiel ' + (gi + 1)) + '". Art, Name und Gruppe lassen sich ändern. Vorhandene Einträge bleiben, neue kommen dazu, ein Installer ersetzt den bisherigen.'),
       multi ? null : h('label', {class:'row', style:'align-items:center;gap:8px;margin:6px 0'}, h('span', {}, 'Liegt auf der Disc im Ordner:'), prefix, h('small', {}, 'leer lassen, wenn der gewählte Ordner die Wurzel der Disc ist')),
       rows.length ? h('div', {class:'fplan'}, h('table', {}, head, body))
         : h('p', {class:'issue warn'}, 'Im Ordner wurden keine Programme (.exe) und keine Extras gefunden.'),
@@ -6879,6 +6888,10 @@ else window.CORE = CORE;                    // auch für project.js und extras.j
       await applyProject({ kind: 'project', menu: { state: rec.menu.state, assets: new Map(rec.menu.assets || []), counter: rec.menu.counter }, cover: { state: rec.cover.state, images: await blobImages(rec.cover.images) }, link: rec.link });
       auto.textContent = 'Projekt aus dem Browser-Speicher geladen';
     }
+    // erster Besuch überhaupt: alle Abschnitte eingeklappt, erst einmal die Übersicht (#58). Danach merkt sich der Browser, dass die Seite bekannt ist.
+    let seen = true;
+    try { seen = !!localStorage.getItem('discmenu-seen'); localStorage.setItem('discmenu-seen', '1'); } catch (e) { /* Speicher gesperrt: nichts einklappen */ }
+    if (!seen && !(rec && rec.menu && rec.cover)) App.collapseSections();
   }
 
   /* --- Speichern, Speichern unter, Öffnen ---
@@ -7024,6 +7037,7 @@ else window.CORE = CORE;                    // auch für project.js und extras.j
     try { await loadFromBrowser(); } catch (e) { /* kein Speicher vorhanden oder gesperrt: dann eben ohne */ }
     menuChanges = 0; markSaved(); showInfo();                        // das Laden aus dem Browser zählt nicht als ungespeicherte Änderung der Datei
     browserReady = true;
+    document.documentElement.dataset.ready = '1';          // Start fertig (Projekt aus dem Browser geladen), Tests warten darauf
   })();
 
   /* #64: Ist der Proxy-Worker veraltet, scheitern Anfragen oft still. Dann steht oben im Dialog ein Hinweis mit Link zur Anleitung. */

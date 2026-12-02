@@ -94,6 +94,15 @@
 
   /* --- Suche und Bildauswahl ---
      o: {type:'grids'|'heroes', term, title, finishLabel, withDescription, allowNoImage, onDone({game,image,description})} */
+  /* #64: Ist der Proxy-Worker veraltet, scheitern Anfragen oft still. Dann steht oben im Dialog ein Hinweis mit Link zur Anleitung (Prüfung: online.js workerProblem). */
+  function workerHint(){
+    const body = $('#mDlgBody'), first = body.firstChild, O = window.CoverOnline;
+    if (!O || !O.workerProblem) return;
+    O.workerProblem().then(why => {
+      if (!why || body.firstChild !== first || !dlg.open) return;
+      body.prepend(h('p', {class:'issue error'}, 'Dein Proxy-Worker ist nicht aktuell: ' + why + ' ', docLink('Anleitung: Worker aktualisieren', 'steamgriddb.md', 'worker-aktualisieren')));
+    });
+  }
   function sgdbPicker(o){
     const stepSearch = () => {
       const input = h('input', {type:'text', placeholder:'Spieltitel, z. B. Stronghold', value: o.term || ''});
@@ -113,7 +122,7 @@
       };
       input.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); go(); } });
       openDlg(o.title || 'Bei SteamGridDB suchen', h('div', {class:'row'}, input, h('button', {type:'button', class:'pri', onclick: go}, 'Suchen')), msg, list,
-        h('p', {class:'hint'}, ext('SteamGridDB', LINKS.sgdb), ' · ', docLink('Anleitung', 'steamgriddb.md', 'was-möglich-ist')));
+        h('p', {class:'hint'}, ext('SteamGridDB', LINKS.sgdb), ' · ', docLink('Anleitung', 'steamgriddb.md', 'was-möglich-ist'))); workerHint();
       if (o.term && cfg.key) go();
     };
 
@@ -276,7 +285,7 @@
     const go = () => { if (input.value.trim()) blk.load(); };
     input.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); go(); } });
     openDlg('Beschreibung suchen', h('div', {class:'row'}, input, h('button', {type:'button', class:'pri', onclick: go}, 'Suchen')), blk.node,
-      h('div', {class:'row'}, h('button', {type:'button', class:'pri', onclick: () => { const t = blk.value(); if (!t){ toast('Es gibt noch keine Beschreibung zum Übernehmen.'); return; } o.onDone(t); closeDlg(); }}, 'Übernehmen')));
+      h('div', {class:'row'}, h('button', {type:'button', class:'pri', onclick: () => { const t = blk.value(); if (!t){ toast('Es gibt noch keine Beschreibung zum Übernehmen.'); return; } o.onDone(t); closeDlg(); }}, 'Übernehmen'))); workerHint();
     go();
   }
   const descBtn = (obj, termFn) => h('button', {type:'button', class:'sm sgbtn', onclick: () => openDescDialog({term: termFn(), onDone: t => { obj.description = t; renderEditor(); touch(); }})}, '🔎 Beschreibung suchen');
@@ -373,11 +382,11 @@
   }
   function gameForm(g, i){
     return h('div', {},
-      h('div',{class:'row'}, h('h2',{style:'flex:1'}, 'Spiel ' + i),
+      h('div',{class:'row'}, h('h2',{style:'flex:1'}, 'Spiel ' + (i + 1)),          // Anzeige ab 1, in der menu.json bleibt index ab 0
         h('button',{type:'button',class:'sm',onclick:() => { if (move(state.games,i,-1)){ sel = i-1; renderAll(); changed(); } }},'↑'),
         h('button',{type:'button',class:'sm',onclick:() => { if (move(state.games,i,1)){ sel = i+1; renderAll(); changed(); } }},'↓'),
         h('button',{type:'button',class:'sm danger',onclick:() => { if (confirm('Dieses Spiel mit allen Einträgen löschen?')){ state.games.splice(i,1); sel = state.games.length ? Math.min(i, state.games.length-1) : 'disc'; renderAll(); changed(); } }},'Löschen')),
-      h('p',{class:'hint'},'Der Index ergibt sich aus der Reihenfolge der Spiele (0, 1, 2 ...).'),
+      h('p',{class:'hint'},'Die Reihenfolge im Menü ergibt sich aus der Liste links (mit den Pfeilen sortieren). In der menu.json zählt index ab 0.'),
       wrap('Name', txt(g,'name',{ph:'z. B. Stronghold HD'})),
       wrap('Quelle des Spiels', providerSelect(g), PROVIDERS[g.provider || 'gog'].note || 'Bestimmt Abzeichen, Farbe und Installationsweg im Menü.'),
       fileField('Cover (optional)', g, 'cover', {kind:'cover', term: () => g.name, hint:'Wird auf höchstens 800 Pixel verkleinert und als PNG gespeichert.'}),
@@ -395,7 +404,7 @@
   function renderNav(){
     $('#nav').replaceChildren(
       h('button',{type:'button',class:'nv' + (sel==='disc' ? ' on' : ''),onclick:() => { sel = 'disc'; renderAll(); }}, '⚙ Disc-Einstellungen'),
-      ...state.games.map((g,i) => h('button',{type:'button',class:'nv' + (sel===i ? ' on' : ''),onclick:() => { sel = i; renderAll(); }}, h('b',{},String(i)), ' ', g.name || '(ohne Namen)', providerChip(g))),
+      ...state.games.map((g,i) => h('button',{type:'button',class:'nv' + (sel===i ? ' on' : ''),onclick:() => { sel = i; renderAll(); }}, h('b',{},String(i + 1)), ' ', g.name || '(ohne Namen)', providerChip(g))),
       h('button',{type:'button',class:'nv add',onclick:() => { state.games.push(newGame()); sel = state.games.length-1; renderAll(); changed(); }}, '+ Spiel hinzufügen'),
       h('button',{type:'button',class:'nv add',onclick:addGameViaSgdb}, '🔎 Spiel über SteamGridDB hinzufügen'));
   }
@@ -470,7 +479,7 @@
     const prefix = h('input', {type:'text', value: !multi && !looksLikeDisc ? folder : '', placeholder:'(Wurzel der Disc)', 'aria-label':'Ordner auf der Disc', style:'max-width:260px'});
     const target = new Map(folders.map(d => {
       const p = plan.find(x => x.game === d), s = h('select', {'aria-label':'Spiel für ' + d},
-        state.games.map((x, i) => h('option', {value: String(i)}, 'zu Spiel ' + i + (x.name ? ': ' + x.name : ''))),
+        state.games.map((x, i) => h('option', {value: String(i)}, 'zu Spiel ' + (i + 1) + (x.name ? ': ' + x.name : ''))),
         h('option', {value:'new'}, 'als neues Spiel anlegen' + (p.gameName ? ': ' + p.gameName : '')),
         h('option', {value:'skip'}, 'nicht übernehmen'));
       s.value = p.gameIndex >= 0 ? String(p.gameIndex) : 'new';
@@ -521,7 +530,7 @@
     openDlg('Spielordner "' + folder + '"',
       h('p', {class:'hint'}, multi
         ? 'Auf der Disc wurden ' + folders.length + ' Spiel(e) in eigenen Ordnern gefunden. Wähle je Ordner, zu welchem Spiel er gehört. Art, Name und Gruppe lassen sich ändern. Vorhandene Einträge bleiben, neue kommen dazu, ein Installer ersetzt den bisherigen.'
-        : 'Vorschlag für "' + (cur.name || 'Spiel ' + gi) + '". Art, Name und Gruppe lassen sich ändern. Vorhandene Einträge bleiben, neue kommen dazu, ein Installer ersetzt den bisherigen.'),
+        : 'Vorschlag für "' + (cur.name || 'Spiel ' + (gi + 1)) + '". Art, Name und Gruppe lassen sich ändern. Vorhandene Einträge bleiben, neue kommen dazu, ein Installer ersetzt den bisherigen.'),
       multi ? null : h('label', {class:'row', style:'align-items:center;gap:8px;margin:6px 0'}, h('span', {}, 'Liegt auf der Disc im Ordner:'), prefix, h('small', {}, 'leer lassen, wenn der gewählte Ordner die Wurzel der Disc ist')),
       rows.length ? h('div', {class:'fplan'}, h('table', {}, head, body))
         : h('p', {class:'issue warn'}, 'Im Ordner wurden keine Programme (.exe) und keine Extras gefunden.'),
