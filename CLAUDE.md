@@ -16,6 +16,7 @@ Kurzer Überblick, damit eine neue Sitzung ohne den ganzen Verlauf weiterarbeite
 | `app/` | **Gemeinsame Web-App** (eine `index.html`, reines HTML/CSS/JS ohne Build): Bereich **Menü** (früher Konfigurator: `menu.js`, `menu-core.js`, `menu.css`) und Bereich **Hülle** (DiscSleeve, früher Cover-Tool). `shell.js` schaltet ohne Neuladen um (`body[data-view]`, Adresse `#menue`/`#huelle`) |
 | `src/`, `schema/`, `examples/` | Go-Builder und -Player, JSON-Schema des Menüs |
 | `tools/cors-proxy/` | Cloudflare-Worker (Proxy für SteamGridDB, Steam, GOG, Epic), `VERSION` im Worker und `WORKER_VERSION` in `online.js` müssen übereinstimmen |
+| `src/Proxy/` | Lokaler Proxy **DiscMenu-Proxy** (Go, Windows 11 und Linux, Port 8787, Fenster mit Log). `Version` und `allowedHosts` müssen dem Worker gleichen (`go test ./src/Proxy/` prüft das): Wer `worker.js` ändert, ändert hier mit. Gebaut mit `scripts/build.sh` |
 | `tests/` | `*.test.js` (Node), `tests/ui/*.check.js` (Playwright) |
 | `docs/` | Doku, u. a. `web-app.md` (die ganze Web-App) und `manuelle-pruefung.md` |
 

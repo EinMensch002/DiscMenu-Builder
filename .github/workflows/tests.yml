@@ -53,3 +53,6 @@ jobs:
           node-version: 22
       - run: go vet ./src/Shared/
       - run: go test ./src/Shared/
+      # Lokaler Proxy (src/Proxy): gleiche Version und Hosts wie tools/cors-proxy/worker.js, Regeln wie beim Worker
+      - run: go vet ./src/Proxy/ && GOOS=windows go vet ./src/Proxy/
+      - run: go test ./src/Proxy/

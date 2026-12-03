@@ -74,6 +74,8 @@ Die Oberfläche von Cloudflare ändert sich gelegentlich, die Bezeichnungen kön
 
 ### Worker aktualisieren
 
+> **Lokaler Proxy (DiscMenu-Proxy)?** Dann gilt das hier nicht: einfach das Fenster schließen, die neue Datei aus dem [Release](https://github.com/EinMensch002/DiscMenu-Builder/releases/latest) holen und neu starten, siehe [Lokaler Proxy](#lokaler-proxy-windows-11-und-linux).
+
 Ändert sich `worker.js` (z. B. für neue Dienste), muss der eigene Worker den neuen Code bekommen. **Verbindung testen** in den Einstellungen zeigt das an: In der Zeile **Proxy-Worker** steht dann ein rotes Kreuz mit "Bitte den aktuellen Worker-Code einspielen" (siehe unten). So geht es, die Proxy-Adresse in der Web-App bleibt dabei gleich:
 
 1. Bei [Cloudflare](https://dash.cloudflare.com/) anmelden.
@@ -97,6 +99,25 @@ Der Proxy leitet nur GET-Anfragen an `steamgriddb.com` (mit Unterdomains), `stor
 Ohne weitere Einstellung kann jede Webseite den Proxy benutzen und das Kontingent verbrauchen. Das lässt sich abstellen: Im Worker unter **Settings → Variables and Secrets** eine Variable `ALLOWED_ORIGIN` vom Typ Text anlegen, mit der Adresse der Seite, z. B. `https://einmensch002.github.io`. Mehrere Adressen werden mit Komma getrennt. Danach akzeptiert der Proxy nur noch Anfragen von dort. Wird die Web-App als lokale Datei geöffnet, geht das nicht mehr, dafür muss die Variable leer bleiben. Die Variable gibt es erst in der aktuellen Version von `worker.js`, ein älterer Worker muss dafür den neuen Code bekommen (einfügen und veröffentlichen).
 
 Bilder werden zuerst direkt geladen und nur bei einem Fehler über den Proxy. Scheitert auch das, lässt sich das Bild bei SteamGridDB herunterladen und wie gewohnt in das Bildfeld ziehen.
+
+### Lokaler Proxy (Windows 11 und Linux)
+
+Statt des Cloudflare-Workers geht auf dem PC auch ein kleines Programm, das auf demselben Gerät läuft: **DiscMenu-Proxy**. Ein Cloudflare-Konto ist dafür nicht nötig. Er gilt aber **nur für den Browser auf diesem PC**. Auf Tablet oder Handy braucht es weiter den Worker.
+
+1. Aus dem neuesten [Release](https://github.com/EinMensch002/DiscMenu-Builder/releases/latest) herunterladen:
+   - **Windows 11:** `DiscMenu-Proxy.exe`. Beim ersten Start warnt Windows eventuell (SmartScreen): **Weitere Informationen → Trotzdem ausführen**.
+   - **Linux:** `discmenu-proxy` und `start-proxy.sh` in denselben Ordner legen.
+2. Starten:
+   - **Windows:** Doppelklick auf `DiscMenu-Proxy.exe`.
+   - **Linux:** `./start-proxy.sh` im Terminal (oder per Doppelklick, dann öffnet das Skript selbst ein Terminal).
+
+   Es öffnet sich ein Fenster. Oben steht die Adresse, darunter erscheint jede Anfrage als eigene Zeile (`OK 200`, `GESPERRT` bei nicht erlaubten Adressen, `FEHLER`). **Solange das Fenster offen ist, läuft der Proxy.** Fenster schließen oder Strg+C beendet ihn.
+3. In der Web-App unter **Einstellungen** auf **Lokalen Proxy eintragen** klicken (oder die Adresse `http://localhost:8787/?url={url}` selbst eintragen), **Speichern** und **Verbindung testen**. In der Zeile **Proxy-Worker** steht dann **Version … (aktuell, lokaler Proxy)**.
+4. **Chrome und Edge fragen beim ersten Mal**, ob die Seite auf Geräte im lokalen Netzwerk zugreifen darf (Hinweis oben links an der Adressleiste). Mit **Zulassen** bestätigen. Wurde es abgelehnt, lässt es sich über das Symbol links in der Adressleiste (Website-Einstellungen) wieder erlauben. Ohne Erlaubnis meldet die Seite "Der lokale Proxy antwortet nicht".
+
+Der Port ist immer **8787**, damit die Adresse gleich bleibt. Ist er belegt (das Fenster sagt das), lässt sich ein anderer angeben, z. B. `DiscMenu-Proxy.exe 8788` bzw. `./start-proxy.sh 8788`. Dann in der Web-App die Adresse anpassen. Der lokale Proxy ist nur auf diesem Gerät erreichbar, nicht aus dem Netzwerk. Er erlaubt dieselben Adressen wie der Worker (gleiche Versionsnummer, ein Test prüft das) und versteht auch `ALLOWED_ORIGIN` (als Umgebungsvariable). Ist die Web-App neuer als der lokale Proxy, steht im Verbindungstest ein Kreuz. Dann die neue Datei aus dem Release holen.
+
+Für Entwickler: Der Code liegt in `src/Proxy` (Go), gebaut wird er mit `scripts/build.sh`.
 
 ## Verwendete Dienste
 
