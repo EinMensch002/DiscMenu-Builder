@@ -171,7 +171,14 @@ const url = 'file://' + path.resolve(__dirname, '..', '..', 'app', 'index.html')
   await page.setViewportSize({ width: 1100, height: 700 });
   const jumpBtn = page.locator('#jump button').nth(3); await jumpBtn.click(); await page.waitForTimeout(900);
   const pos = await page.evaluate(() => { const d = document.querySelectorAll('#form > details.sec')[3]; return { top: d.getBoundingClientRect().top, below: document.querySelector('#jump').getBoundingClientRect().bottom }; });
-  assert.ok(pos.top >= pos.below - 2 && pos.top < pos.below + 60, 'Abschnitt direkt unter der Sprungleiste: ' + JSON.stringify(pos));
+  assert.ok(pos.top >= pos.below - 2 && pos.top < pos.below + 20, 'Abschnitt direkt unter der Sprungleiste: ' + JSON.stringify(pos));
+  // Tablet hochkant: Die Leiste bricht um und wird höher. Die Sprungleiste hängt trotzdem ganz darunter (keine Zeile verdeckt), der Sprung trifft den Abschnitt
+  await page.setViewportSize({ width: 760, height: 1000 });
+  await page.waitForFunction(() => document.querySelector('header.top').getBoundingClientRect().height > 70);
+  const jumpBtn2 = page.locator('#jump button').nth(2); await jumpBtn2.click(); await page.waitForTimeout(900);
+  const pos2 = await page.evaluate(() => { const d = document.querySelectorAll('#form > details.sec')[2], j = document.querySelector('#jump').getBoundingClientRect(); return { top: d.getBoundingClientRect().top, below: j.bottom, jumpTop: j.top, bar: document.querySelector('header.top').getBoundingClientRect().bottom }; });
+  assert.ok(Math.abs(pos2.jumpTop - pos2.bar) <= 2, 'Sprungleiste direkt unter der zweizeiligen Leiste: ' + JSON.stringify(pos2));
+  assert.ok(pos2.top >= pos2.below - 2 && pos2.top < pos2.below + 20, 'Abschnitt direkt unter der Sprungleiste (Tablet): ' + JSON.stringify(pos2));
 
   assert.deepEqual(errors, [], 'Keine Fehler auf der Seite');
   await browser.close();

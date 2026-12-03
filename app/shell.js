@@ -9,6 +9,15 @@
   const STORE = 'discmenu-view';
   const tabs = [...document.querySelectorAll('.views [data-go]')];
 
+  /* Höhe der Leiste als CSS-Variable --top-h: Darunter kleben Sprungleiste und Vorschau der Hülle. Auf schmalen Bildschirmen (Tablet) bricht die
+     Leiste in mehrere Zeilen um und wird höher, ein fester Wert ließe sie dann die erste Zeile der Sprungleiste verdecken (#60). */
+  const topBar = document.querySelector('header.top');
+  if (topBar) {
+    const setTopH = () => document.documentElement.style.setProperty('--top-h', Math.round(topBar.getBoundingClientRect().height) + 'px');
+    setTopH();
+    if (window.ResizeObserver) new ResizeObserver(setTopH).observe(topBar); else window.addEventListener('resize', setTopH);
+  }
+
   function show(view) {
     if (view !== 'menu' && view !== 'cover') view = 'menu';
     const changed = document.body.dataset.view !== view;
