@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } }); await page.addInitScript(() => { try { localStorage.setItem('discmenu-seen', '1'); } catch (e) {} });          // nicht der erste Besuch: Abschnitte bleiben offen
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } }); await page.addInitScript(() => { try { localStorage.setItem('discmenu-seen', '1'); if (!localStorage.getItem('discmenu-cover-ui-lang')) localStorage.setItem('discmenu-cover-ui-lang', 'de'); } catch (e) {} });          // nicht der erste Besuch: Abschnitte bleiben offen
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto('file://' + path.resolve(__dirname, '..', '..', 'app', 'index.html') + '#menue');
 
