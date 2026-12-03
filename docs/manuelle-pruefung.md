@@ -8,14 +8,14 @@ Die Web-App ist mit nachgebauten Diensten und im Browser-Druck getestet. Diese P
 - [ ] **Alte Adressen:** `/disc-sleeve/` und `/cover/` öffnen direkt die Hülle, Neuladen bleibt im gewählten Bereich.
 - [ ] **Einstellungen und Sprache:** "Einstellungen" öffnet in beiden Bereichen denselben Dialog. Schlüssel löschen, dann im anderen Bereich öffnen: auch dort leer. Die Sprache wechselt die Leiste und die Hülle (das Menü bleibt vorerst deutsch).
 - [ ] **Verknüpfung:** Spielname im Menü ändern, zur Hülle wechseln: Titel geändert. Frontcover bei der Hülle setzen: im Menü als Cover des Spiels. Titel in der Hülle ändern: Spielname im Menü geändert.
-- [ ] **Neues Projekt:** Projekt → Neues Projekt leert Menü und Hülle.
+- [x] **Neues Projekt:** Projekt → Neues Projekt leert Menü und Hülle. (Bestätigt vor v1.1: leert alles, Abschnitte eingeklappt.)
 - [ ] **Projektdatei:** Speichern, Neues Projekt, Öffnen: Menü, Hülle und Bilder sind zurück. In der ZIP liegt nur eine `recipe.json` (keine menu.json, keine cover.json). Der Builder (`Builder.exe projekt.zip`) verarbeitet sie.
 - [ ] **Alte Dateien:** Eine alte Rezept-ZIP, eine alte Hüllen-ZIP und eine Projektdatei der ersten Vorschau öffnen. Strg+S und "Speichern unter" zeigen zuerst den Hinweis "Neues Dateiformat", "Abbrechen" speichert nichts.
 - [ ] **recipe.json bearbeiten:** Sonstiges → recipe.json bearbeiten: Reiter Gemeinsam, Menü, Hülle; den Titel unter "Gemeinsam" ändern, übernehmen: Menü und Hülle zeigen ihn.
 - [ ] **Spielordner einlesen:** Daten übernehmen → Spielordner einlesen, einen echten Spielordner (z. B. DISK 1 mit base_game, extras, Patches …) wählen. Der Vorschlag stimmt im Wesentlichen, eine Zeile umstellen, übernehmen: Einträge stehen im Menü, "Disc-Ordner prüfen" findet alle Pfade.
 - [ ] **Rückenlogo:** Spiel-Logo auf dem Rücken, dann Anbieter und Hülle (Normal, Slim, Blu-ray) wechseln: Das Logo springt nicht und sitzt sofort richtig.
-- [ ] **Erster Besuch:** In einem privaten Fenster öffnen: Alle Bereiche der Hülle sind eingeklappt, die Sprache folgt dem Browser (englischer Browser: Englisch). Nach dem Neuladen bleibt alles so, wie man es eingestellt hat.
-- [ ] **Sprungleiste (auch auf dem Tablet):** Knöpfe oben im Formular zeigen den Abschnitt oben, nicht in der Mitte.
+- [x] **Erster Besuch:** In einem privaten Fenster öffnen: Alle Bereiche der Hülle sind eingeklappt, die Sprache folgt dem Browser (englischer Browser: Englisch). Nach dem Neuladen bleibt alles so, wie man es eingestellt hat. (Bestätigt vor v1.1 im privaten Fenster.)
+- [ ] **Sprungleiste (auch auf dem Tablet):** Knöpfe oben im Formular zeigen den Abschnitt oben, nicht in der Mitte. (Auf dem Tablet sprang der Abschnitt zu tief, weil die zweizeilige Leiste die Sprungleiste verdeckte. Behoben: Die Sprungleiste hängt jetzt an der echten Höhe der Leiste, bitte erneut prüfen.)
 - [ ] **Veralteter Worker:** Mit einem alten Worker die SteamGridDB-Suche öffnen: Oben steht ein Hinweis mit Link zur Anleitung "Worker aktualisieren".
 - [ ] **Design:** Menü und Hülle sehen gleich hell aus (Farben, Knöpfe, Felder), auch auf dem Tablet.
 - [ ] **Drucken:** Aus dem Bereich "Hülle" erscheint nur das Blatt, nichts vom Menü.
@@ -60,6 +60,8 @@ Diese Punkte brauchen echte Dienste und einen echten Drucker. Voraussetzung für
 - [ ] **Rückseite und Logo:** Hintergründe (Hero) und Logos lassen sich laden und übernehmen.
 - [ ] **Fehlerfälle:** Falscher Schlüssel, falsche Proxy-Adresse und ohne Proxy zeigen eine verständliche Meldung.
 - [x] **Lokaler Proxy unter Windows 11:** `DiscMenu-Proxy.exe` per Doppelklick starten (SmartScreen: Trotzdem ausführen). Das Fenster zeigt die Adresse, Umlaute sind lesbar. In der Web-App "Lokalen Proxy eintragen", Speichern, "Verbindung testen": Chrome fragt nach dem Zugriff aufs lokale Netzwerk, nach "Zulassen" steht "Version 3 (aktuell, lokaler Proxy)" und im Fenster erscheinen die Anfragen. Steam-Import funktioniert. Fenster schließen: Die Web-App meldet "Der lokale Proxy antwortet nicht". (Bestätigt in der Vorschau zu #75: Verbindungstest, Steam-Suche und SteamGridDB-Bilder laufen über den lokalen Proxy, das Fenster zeigt die Anfragen.)
+- [x] **USK-Raute abdunkeln und Spiele ab 1:** Haken "Auch die Raute abdunkeln" wirkt, im Disc-Menü heißen die Spiele "Spiel 1", "Spiel 2". (Bestätigt vor v1.1.)
+- [x] **Einzeldatei mit lokalem Proxy:** `DiscMenu-Builder.html` vom PC geöffnet, ein ganzes Spiel mit dem lokalen Proxy erstellt (Steam, SteamGridDB, Beschreibungen). Port belegt: Meldung erscheint, mit anderem Port (z. B. 8788) läuft alles. (Bestätigt vor v1.1.)
 - [ ] **Lokaler Proxy unter Linux:** `discmenu-proxy` und `start-proxy.sh` in einen Ordner, `./start-proxy.sh` starten (auch per Doppelklick), dann wie unter Windows prüfen. Zweites Fenster bei laufendem Proxy: meldet, dass Port 8787 belegt ist, und wartet auf Enter.
 
 ### Einstellungen und Projekt
