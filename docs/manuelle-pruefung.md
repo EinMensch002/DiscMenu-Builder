@@ -14,6 +14,9 @@ Die Web-App ist mit nachgebauten Diensten und im Browser-Druck getestet. Diese P
 - [ ] **recipe.json bearbeiten:** Sonstiges → recipe.json bearbeiten: Reiter Gemeinsam, Menü, Hülle; den Titel unter "Gemeinsam" ändern, übernehmen: Menü und Hülle zeigen ihn.
 - [ ] **Spielordner einlesen:** Daten übernehmen → Spielordner einlesen, einen echten Spielordner (z. B. DISK 1 mit base_game, extras, Patches …) wählen. Der Vorschlag stimmt im Wesentlichen, eine Zeile umstellen, übernehmen: Einträge stehen im Menü, "Disc-Ordner prüfen" findet alle Pfade.
 - [ ] **Rückenlogo:** Spiel-Logo auf dem Rücken, dann Anbieter und Hülle (Normal, Slim, Blu-ray) wechseln: Das Logo springt nicht und sitzt sofort richtig.
+- [ ] **Erster Besuch:** In einem privaten Fenster öffnen: Alle Bereiche der Hülle sind eingeklappt, die Sprache folgt dem Browser (englischer Browser: Englisch). Nach dem Neuladen bleibt alles so, wie man es eingestellt hat.
+- [ ] **Sprungleiste (auch auf dem Tablet):** Knöpfe oben im Formular zeigen den Abschnitt oben, nicht in der Mitte.
+- [ ] **Veralteter Worker:** Mit einem alten Worker die SteamGridDB-Suche öffnen: Oben steht ein Hinweis mit Link zur Anleitung "Worker aktualisieren".
 - [ ] **Design:** Menü und Hülle sehen gleich hell aus (Farben, Knöpfe, Felder), auch auf dem Tablet.
 - [ ] **Drucken:** Aus dem Bereich "Hülle" erscheint nur das Blatt, nichts vom Menü.
 

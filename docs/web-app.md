@@ -84,7 +84,7 @@ Wie die Datei gespeichert wird, hängt vom Browser ab:
 Links die Liste der Spiele, rechts das Formular zum gewählten Eintrag, ganz rechts die Prüfung. Die Beschreibung des Projekts öffnet sich unter **Sonstiges → recipe.json bearbeiten …**. Auf dem Handy stehen die Bereiche untereinander.
 
 - **Disc-Einstellungen:** Titel, EXE-Name, Hintergrundbild, Klick- und Hover-Sound.
-- **Spiele:** hinzufügen, löschen, mit den Pfeilen sortieren. Der `index` ergibt sich aus der Reihenfolge (0, 1, 2 ...).
+- **Spiele:** hinzufügen, löschen, mit den Pfeilen sortieren. In der Anzeige zählen die Spiele **ab 1** (Spiel 1, 2, 3 …), in der `menu.json` zählt `index` wie bisher ab 0.
 - **Pro Spiel:** Name, Quelle (GOG, Epic Games oder Steam, mit Abzeichen in Liste und Vorschau), Cover, Beschreibung, Installer-Pfad, Parameter, geschätzte Größe.
 - **Bereiche DLCs, Patches, Extras:** Einträge mit Name, Gruppe (Unterkategorie, mit Vorschlägen), Beschreibung, Bild und Aktion ("Installer starten" oder "Datei, Ordner oder Link öffnen"). Einträge lassen sich sortieren und entfernen.
 - **Hilfe-Links:** In den Dialogen für SteamGridDB, Proxy und Beschreibungen führen Links zu den passenden Abschnitten dieser Anleitung, zu SteamGridDB (API-Schlüssel) und zu Cloudflare (Proxy). Fehlermeldungen zu CORS oder zum Proxy enthalten einen Link zur Anleitung.
@@ -301,7 +301,7 @@ Beide Anbieter-Farben und die Rückseite (helles Feld mit den Angaben) sind in a
 #### Frontbild einpassen und USK-Hintergrund
 
 - **Frontbild einpassen** (Bereich "Bilder", unter dem Frontcover): **Strecken** ist der Standard, das ganze Bild füllt die Fläche, bei einem anderen Seitenverhältnis (z. B. Blu-ray-Hülle) wird es leicht gestaucht, nichts fehlt. **Zuschneiden** füllt die Fläche ohne Verzerrung: **Zoom** (100 bis 300 %) und **Ausschnitt** waagerecht und senkrecht (0 bis 100 %) bestimmen, welcher Teil zu sehen ist. Bei "Bild über den Rücken fortsetzen" bleibt es beim Zuschneiden über Rücken und Vorderseite.
-- **USK-Hintergrund:** Das USK-Zeichen besteht aus der **Raute** (immer voll sichtbar) und dem **Hintergrund** dahinter (abgerundetes Quadrat mit farbigem Rand). Der Regler "Hintergrund der USK auf der Vorderseite" stellt **nur den Hintergrund** ein: 100 % wie bisher, **0 % zeigt nur die Raute** ohne den farbigen Rand. Auf der **Rückseite steht immer nur die Raute**, etwas größer (19,5 mm), weil der Rand fehlt. Die Dateien liegen als `usk_<Wert>.svg` (Raute) und `usk_<Wert>_bg.svg` (Hintergrund) in `assets/images/usk/`.
+- **USK-Hintergrund:** Das USK-Zeichen besteht aus der **Raute** (immer voll sichtbar) und dem **Hintergrund** dahinter (abgerundetes Quadrat mit farbigem Rand). Der Regler "Hintergrund der USK auf der Vorderseite" stellt **nur den Hintergrund** ein: 100 % wie bisher, **0 % zeigt nur die Raute** ohne den farbigen Rand. Auf der **Rückseite steht immer nur die Raute**, etwas größer (19,5 mm), weil der Rand fehlt. Die Dateien liegen als `usk_<Wert>.svg` (Raute) und `usk_<Wert>_bg.svg` (Hintergrund) in `assets/images/usk/`. Mit dem Haken **"Auch die Raute abdunkeln"** direkt unter dem Regler gilt die Deckkraft für das **ganze Zeichen** (Raute und Hintergrund), z. B. für ein dezentes Zeichen auf dunklem Bild.
 
 #### Farbe von "PC" am Rücken
 
@@ -309,7 +309,7 @@ Im Bereich "Rücken" lässt sich die Farbe des **"PC"** am Fuß des Rückens wä
 
 #### Bedienung: Schaltflächen und Sprungleiste
 
-Damit sich das Tool auch ohne Vorkenntnisse bedienen lässt, stehen **Auswahlen mit wenigen Möglichkeiten als Schaltflächen** da (z. B. Anbieter, Hülle, Disc-Medium, Sprache der Beschriftung, Frontbild einpassen, Rücken hell oder dunkel, Farbe von "PC"): Man sieht alle Möglichkeiten auf einen Blick und wählt mit einem Klick statt über eine Aufklappliste. Der **Stil** ist ein Schieberegler mit Farbvorschau. Oben im Formular stehen **Sprungknöpfe zu allen Bereichen** (Hülle und Stil, Titel und Texte, Bilder ...), sie öffnen den Bereich und springen hin.
+Damit sich das Tool auch ohne Vorkenntnisse bedienen lässt, stehen **Auswahlen mit wenigen Möglichkeiten als Schaltflächen** da (z. B. Anbieter, Hülle, Disc-Medium, Sprache der Beschriftung, Frontbild einpassen, Rücken hell oder dunkel, Farbe von "PC"): Man sieht alle Möglichkeiten auf einen Blick und wählt mit einem Klick statt über eine Aufklappliste. Der **Stil** ist ein Schieberegler mit Farbvorschau. Oben im Formular stehen **Sprungknöpfe zu allen Bereichen** (Hülle und Stil, Titel und Texte, Bilder ...), sie öffnen den Bereich und zeigen ihn ganz oben, direkt unter der Leiste. **Beim ersten Besuch** und nach **Projekt → Neues Projekt** sind alle Bereiche eingeklappt, damit man zuerst die Übersicht sieht.
 
 #### Rückseite gestalten (Editor)
 
@@ -403,11 +403,11 @@ Aufgeräumt wurde der Code der früheren Einzeldatei (v3.10.3). Behoben sind unt
 
 > **Stand der Prüfung:** Die Abläufe sind mit nachgebauten Antworten von Steam und SteamGridDB getestet. Mit den echten Diensten wurde noch nicht geprüft, siehe [manuelle-pruefung.md](manuelle-pruefung.md).
 
-**Verbindung testen** prüft zuerst den **Proxy-Worker** (Version und erlaubte Hosts, siehe [Proxy einrichten](steamgriddb.md)) und dann jeden Dienst einzeln: Steam-Shop, SteamGridDB, GOG-Katalog, GOG-Spieldaten, GOG-Bilder, Epic Games Store, Übersetzung (MyMemory), Wikidata und Brandfetch. Bei Fehlern nennt die Zeile oben, wie viele und welche Dienste nicht funktionieren. SteamGridDB-Suche, Beschreibungen und Übersetzung: [steamgriddb.md](steamgriddb.md).
+**Verbindung testen** prüft zuerst den **Proxy-Worker** (Version und erlaubte Hosts, siehe [Proxy einrichten](steamgriddb.md)) und dann jeden Dienst einzeln: Steam-Shop, SteamGridDB, GOG-Katalog, GOG-Spieldaten, GOG-Bilder, Epic Games Store, Übersetzung (MyMemory), Wikidata und Brandfetch. Bei Fehlern nennt die Zeile oben, wie viele und welche Dienste nicht funktionieren. **Brandfetch ohne Client-ID** steht **gelb** da: kein Fehler (Brandfetch ist optional), aber sichtbar anders. Ist der **Proxy-Worker veraltet**, steht außerdem oben in den Such-Dialogen (Steam, GOG, SteamGridDB, Beschreibungen) ein Hinweis mit Link zur Anleitung [Worker aktualisieren](steamgriddb.md#worker-aktualisieren). SteamGridDB-Suche, Beschreibungen und Übersetzung: [steamgriddb.md](steamgriddb.md).
 
 ## Sprache
 
-Oben in der Leiste steht ein **Sprachmenü mit Flagge** (Deutsch, English). Es stellt die **ganze Benutzeroberfläche** beider Bereiche um: Beschriftungen, Hinweise, Dialoge, Fehlermeldungen und Rückfragen. Ausnahme ist die nachgebaute Player-Ansicht in der Vorschau des Disc-Menüs: Sie bleibt deutsch, weil der Player deutsch ist. Die Wahl wird im Browser gemerkt (oder mit `?lang=en` in der Adresse gesetzt).
+Oben in der Leiste steht ein **Sprachmenü mit Flagge** (Deutsch, English). Beim **ersten Besuch** gilt die Sprache des Browsers, wenn es dafür ein Sprachpaket gibt, sonst **Englisch**. Danach bleibt die gewählte Sprache. Es stellt die **ganze Benutzeroberfläche** beider Bereiche um: Beschriftungen, Hinweise, Dialoge, Fehlermeldungen und Rückfragen. Ausnahme ist die nachgebaute Player-Ansicht in der Vorschau des Disc-Menüs: Sie bleibt deutsch, weil der Player deutsch ist. Die Wahl wird im Browser gemerkt (oder mit `?lang=en` in der Adresse gesetzt).
 
 - Bei **Deutsch** gibt es das Feld "Sprache der Beschriftung" (Deutsch oder English): Das ist die Sprache der Texte **auf dem Cover**.
 - Bei **English** entfällt dieses Feld, das Cover wird englisch beschriftet.

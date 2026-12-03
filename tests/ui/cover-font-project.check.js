@@ -10,7 +10,7 @@ const latoPath = path.resolve(__dirname, '..', '..', 'app', 'assets', 'fonts', '
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ acceptDownloads: true });
-  const page = await ctx.newPage();
+  const page = await ctx.newPage(); await page.addInitScript(() => { try { localStorage.setItem('discmenu-seen', '1'); } catch (e) {} });          // nicht der erste Besuch: Abschnitte bleiben offen
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (d) => d.accept());
   await page.addInitScript(() => { delete window.showSaveFilePicker; delete window.showOpenFilePicker; });   // normaler Download statt Dateidialog

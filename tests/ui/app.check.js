@@ -9,7 +9,7 @@ const url = 'file://' + path.resolve(__dirname, '..', '..', 'app', 'index.html')
 
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1400, height: 900 }, acceptDownloads: true });
+  const page = await browser.newPage({ viewport: { width: 1400, height: 900 }, acceptDownloads: true }); await page.addInitScript(() => { try { localStorage.setItem('discmenu-seen', '1'); } catch (e) {} });          // nicht der erste Besuch: Abschnitte bleiben offen
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (d) => d.accept());
   await page.goto(url);
@@ -154,7 +154,37 @@ const url = 'file://' + path.resolve(__dirname, '..', '..', 'app', 'index.html')
   assert.equal(await vis('#viewMenu'), false); assert.equal(await vis('header.top'), false);
   await page.emulateMedia({ media: 'screen' });
 
+  // Zählung ab 1 in der Anzeige (#63), in der menu.json bleibt index ab 0
+  await page.click('.views [data-go=menu]');
+  await page.locator('.nv').nth(1).click();
+  assert.match(await page.locator('#editor h2').first().textContent(), /^Spiel 1$/);
+  assert.match(await page.locator('.nv').nth(1).textContent(), /^1 /);
+
+  // USK: "Auch die Raute abdunkeln" (#55)
+  await page.click('.views [data-go=cover]');
+  await page.evaluate(() => CoverApp.patch({ usk: '12', uskOpacity: '40', uskDimAll: false }));
+  await page.waitForFunction(() => document.querySelector('#frontUsk').style.opacity === '');
+  await page.evaluate(() => CoverApp.patch({ uskDimAll: true }));
+  await page.waitForFunction(() => document.querySelector('#frontUsk').style.opacity === '0.4', null, { timeout: 5000 });
+
+  // Sprungleiste (#60): der Abschnitt beginnt unterhalb der festen Leisten, nicht verdeckt
+  await page.setViewportSize({ width: 1100, height: 700 });
+  const jumpBtn = page.locator('#jump button').nth(3); await jumpBtn.click(); await page.waitForTimeout(900);
+  const pos = await page.evaluate(() => { const d = document.querySelectorAll('#form > details.sec')[3]; return { top: d.getBoundingClientRect().top, below: document.querySelector('#jump').getBoundingClientRect().bottom }; });
+  assert.ok(pos.top >= pos.below - 2 && pos.top < pos.below + 60, 'Abschnitt direkt unter der Sprungleiste: ' + JSON.stringify(pos));
+
   assert.deepEqual(errors, [], 'Keine Fehler auf der Seite');
   await browser.close();
+
+  // Erster Besuch (#58, #59): ohne Markierung sind alle Abschnitte eingeklappt, die Sprache folgt dem Browser (ohne Sprachpaket: Englisch)
+  for (const [locale, want] of [['fr-FR', 'en'], ['de-DE', 'de']]) {
+    const b2 = await chromium.launch(), p2 = await b2.newPage({ locale });
+    await p2.goto(url + '#huelle'); await p2.waitForTimeout(800);
+    assert.equal(await p2.evaluate(() => I18n.lang()), want, 'Sprache beim ersten Besuch mit ' + locale);
+    assert.equal(await p2.evaluate(() => [...document.querySelectorAll('#form > details.sec')].some((d) => d.open)), false, 'erster Besuch: alles eingeklappt');
+    await p2.reload(); await p2.waitForTimeout(500);
+    assert.equal(await p2.evaluate(() => I18n.lang()), want, 'Sprache bleibt');
+    await b2.close();
+  }
   console.log('Gemeinsame Seite: Test bestanden');
 })().catch((e) => { console.error(e); process.exit(1); });

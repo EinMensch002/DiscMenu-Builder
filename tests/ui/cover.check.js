@@ -20,7 +20,7 @@ async function giveImage(page, key, w, h, type = 'image/jpeg') {
 
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1500, height: 950 } });
+  const page = await browser.newPage({ viewport: { width: 1500, height: 950 } }); await page.addInitScript(() => { try { localStorage.setItem('discmenu-seen', '1'); } catch (e) {} });          // nicht der erste Besuch: Abschnitte bleiben offen
   const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(url);
   await page.evaluate(() => localStorage.clear()); await page.reload();
@@ -263,6 +263,7 @@ async function giveImage(page, key, w, h, type = 'image/jpeg') {
   await page.click('.menu summary:has-text("Projekt")'); await page.click('#bBrowserSave');           // sichert sofort (sonst nach etwa 1 s von selbst)
   await page.waitForFunction(() => /Im Browser gesichert/.test(document.querySelector('#autoInfo').textContent)); await page.waitForTimeout(400);
   await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.ready === '1');          // Laden aus dem Browser-Speicher ist asynchron
   assert.equal(await page.inputValue('[data-k=theme]'), 'dark');
   assert.equal(await page.inputValue('[data-k=title]'), 'Sehr langer Spieltitel: Die Rückkehr der Titel & Co. <b>');
   await page.waitForFunction(() => document.querySelector('[data-img=front]').classList.contains('has'));

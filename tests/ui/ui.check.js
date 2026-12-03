@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } }); await page.addInitScript(() => { try { localStorage.setItem('discmenu-seen', '1'); } catch (e) {} });          // nicht der erste Besuch: Abschnitte bleiben offen
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto('file://' + path.resolve(__dirname, '..', '..', 'app', 'index.html') + '#menue');
 
@@ -125,8 +125,8 @@ const { chromium } = require('playwright');
   await page.locator('#side button:has-text("Disc-Ordner prüfen")').click();
   const res = await page.locator('#mDlgBody').textContent();
   assert.match(res, /Disc-Prüfung|Problem|Pfade/);
-  assert.match(res, /Spiel 1 \(Spiel Zwei\), Installer: nicht gefunden/);   // Zwei/setup.exe fehlt
-  assert.ok(!/Spiel 0 \(Spiel Eins\), Installer/.test(res));                // Eins/setup.exe gefunden
+  assert.match(res, /Spiel 2 \(Spiel Zwei\), Installer: nicht gefunden/);   // Zwei/setup.exe fehlt
+  assert.ok(!/Spiel 1 \(Spiel Eins\), Installer/.test(res));                // Eins/setup.exe gefunden
   assert.ok(!/Patch A/.test(res), 'Patch A (Eins/patch.exe) muss trotz anderer Schreibweise gefunden werden');
   assert.deepEqual(errors, []);
   await browser.close();

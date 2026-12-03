@@ -11,7 +11,7 @@
   const LINKS = {
     sgdb: 'https://www.steamgriddb.com/', brandfetch: 'https://developers.brandfetch.com/', sgdbKey: 'https://www.steamgriddb.com/profile/preferences/api', cf: 'https://dash.cloudflare.com/',
     worker: REPO + '/blob/main/tools/cors-proxy/worker.js', setup: DOCS + '#einrichten-steamgriddb', proxy: DOCS + '#proxy-einrichten-cloudflare-worker',
-    secure: DOCS + '#proxy-auf-die-eigene-seite-beschränken-empfohlen', cors: DOCS + '#proxy-cors', backup: DOCS + '#einstellungen-in-einer-datei-sichern',
+    secure: DOCS + '#proxy-auf-die-eigene-seite-beschränken-empfohlen', update: DOCS + '#worker-aktualisieren', cors: DOCS + '#proxy-cors', backup: DOCS + '#einstellungen-in-einer-datei-sichern',
   };
 
   /* ---------- kleine Hilfen ---------- */
@@ -308,6 +308,10 @@
       await applyProject({ kind: 'project', menu: { state: rec.menu.state, assets: new Map(rec.menu.assets || []), counter: rec.menu.counter }, cover: { state: rec.cover.state, images: await blobImages(rec.cover.images) }, link: rec.link });
       auto.textContent = 'Projekt aus dem Browser-Speicher geladen';
     }
+    // erster Besuch überhaupt: alle Abschnitte eingeklappt, erst einmal die Übersicht (#58). Danach merkt sich der Browser, dass die Seite bekannt ist.
+    let seen = true;
+    try { seen = !!localStorage.getItem('discmenu-seen'); localStorage.setItem('discmenu-seen', '1'); } catch (e) { /* Speicher gesperrt: nichts einklappen */ }
+    if (!seen && !(rec && rec.menu && rec.cover)) App.collapseSections();
   }
 
   /* --- Speichern, Speichern unter, Öffnen ---
@@ -453,7 +457,17 @@
     try { await loadFromBrowser(); } catch (e) { /* kein Speicher vorhanden oder gesperrt: dann eben ohne */ }
     menuChanges = 0; markSaved(); showInfo();                        // das Laden aus dem Browser zählt nicht als ungespeicherte Änderung der Datei
     browserReady = true;
+    document.documentElement.dataset.ready = '1';          // Start fertig (Projekt aus dem Browser geladen), Tests warten darauf
   })();
+
+  /* #64: Ist der Proxy-Worker veraltet, scheitern Anfragen oft still. Dann steht oben im Dialog ein Hinweis mit Link zur Anleitung. */
+  function workerHint() {
+    const body = $('#dlgBody'), first = body.firstChild;
+    O.workerProblem().then((why) => {
+      if (!why || body.firstChild !== first || !$('#dlg').open) return;          // Dialog inzwischen gewechselt oder geschlossen
+      body.prepend(h('p', { class: 'dmsg err' }, 'Dein Proxy-Worker ist nicht aktuell: ' + why + ' ', ext('Anleitung: Worker aktualisieren', LINKS.update)));
+    });
+  }
 
   /* ---------- Anforderungen von Steam ---------- */
   function openSteam() {
@@ -473,7 +487,7 @@
     };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
     openDlg('Anforderungen von Steam', h('div', { class: 'drow' }, input, h('button', { type: 'button', class: 'pri', onclick: go }, 'Suchen')), msg, list,
-      h('p', { class: 'dmsg' }, 'Funktioniert die Suche nicht, hilft ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); openSettings(); } }, '"Verbindung testen" in den Einstellungen'), '.'));
+      h('p', { class: 'dmsg' }, 'Funktioniert die Suche nicht, hilft ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); openSettings(); } }, '"Verbindung testen" in den Einstellungen'), '.')); workerHint();
     if (input.value.trim() && O.settings.proxy) go();
 
     async function showDetails(item) {
@@ -546,7 +560,7 @@
     };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
     openDlg('Daten von GOG', h('div', { class: 'drow' }, input, h('button', { type: 'button', class: 'pri', onclick: go }, 'Suchen')), msg, list,
-      h('p', { class: 'dmsg' }, 'Funktioniert die Suche nicht, hilft ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); openSettings(); } }, '"Verbindung testen" in den Einstellungen'), '.'));
+      h('p', { class: 'dmsg' }, 'Funktioniert die Suche nicht, hilft ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); openSettings(); } }, '"Verbindung testen" in den Einstellungen'), '.')); workerHint();
     if (input.value.trim() && O.settings.proxy) go();
 
     async function showDetails(item) {
@@ -614,7 +628,7 @@
       } catch (e) { say(msg, e.message, true); }
     };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
-    openDlg('Bild bei SteamGridDB suchen: ' + TARGET_NAME[key], h('div', { class: 'drow' }, input, h('button', { type: 'button', class: 'pri', onclick: go }, 'Suchen')), msg, list);
+    openDlg('Bild bei SteamGridDB suchen: ' + TARGET_NAME[key], h('div', { class: 'drow' }, input, h('button', { type: 'button', class: 'pri', onclick: go }, 'Suchen')), msg, list); workerHint();
     if (input.value && O.settings.key) go();
 
     function gallery(game) {

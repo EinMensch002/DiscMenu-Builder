@@ -127,7 +127,7 @@ const CORE = (() => {
     if (!s.games.length) E('Es wird mindestens ein Spiel benötigt.');
     const label = {dlcs:'DLC',patches:'Patch',extras:'Extra'};
     s.games.forEach((g,i) => {
-      const gn = 'Spiel ' + i + ' (' + (g.name.trim() || 'ohne Namen') + ')';
+      const gn = 'Spiel ' + (i + 1) + ' (' + (g.name.trim() || 'ohne Namen') + ')';
       if (!g.name.trim()) E(gn + ': Name fehlt.');
       if (!g.installer.trim()) E(gn + ': Installer-Pfad fehlt.');
       else { const x = relPathIssue(g.installer.trim()); if (x) E(gn + ': Installer-Pfad ' + x + '.'); }
@@ -231,7 +231,7 @@ const CORE = (() => {
   function discRefs(s){
     const refs = [], label = {dlcs:'DLC',patches:'Patch',extras:'Extra'}, norm = p => p.trim().replace(/\\/g,'/');
     s.games.forEach((g,i) => {
-      const gn = 'Spiel ' + i + ' (' + (g.name.trim() || 'ohne Namen') + ')';
+      const gn = 'Spiel ' + (i + 1) + ' (' + (g.name.trim() || 'ohne Namen') + ')';
       if (g.installer.trim()) refs.push({where: gn + ', Installer', path: norm(g.installer), mustBeFile: true});
       SECTIONS.forEach(k => g[k].forEach((it,j) => {
         const p = it.path.trim(); if (!p || isUrl(p)) return;

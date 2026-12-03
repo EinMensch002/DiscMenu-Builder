@@ -60,21 +60,35 @@ Browser erlauben Anfragen an fremde Dienste nur, wenn diese es ausdrücklich erl
 ### Proxy einrichten (Cloudflare Worker)
 
 1. Kostenloses Konto bei [Cloudflare](https://dash.cloudflare.com/sign-up) anlegen.
-2. Im [Cloudflare-Dashboard](https://dash.cloudflare.com/) den Bereich **Workers & Pages** öffnen und einen neuen Worker erstellen (Knopf **Create application** bzw. **Anwendung erstellen**).
+2. Im [Cloudflare-Dashboard](https://dash.cloudflare.com/) links in der Seitenleiste zuerst auf **Compute** (bzw. **Compute (Workers)**) klicken und darunter **Workers & Pages** öffnen. **Workers & Pages** steht nicht mehr direkt in der Seitenleiste, sondern unter Compute. Dort einen neuen Worker erstellen (Knopf **Create application** bzw. **Anwendung erstellen**).
 3. Als Startpunkt **Mit Hello World beginnen** (englisch: *Start with Hello World!*) wählen. Das legt einen Worker mit einem kleinen Beispielcode an, den wir gleich ersetzen.
    **Nicht** die anderen Möglichkeiten wählen: weder ein Repository importieren (damit würde der Worker mit Git und einem Repo verbunden) noch eine Vorlage verwenden. Beides ist für den Proxy nicht nötig und führt nur zu Verwirrung.
 4. Dem Worker einen Namen geben, z. B. `discmenu-proxy`, und auf **Deploy** (Bereitstellen) klicken. Der Beispielcode wird damit zum ersten Mal veröffentlicht.
 5. Danach auf **Edit code** (Code bearbeiten) klicken. Im Editor den gesamten Beispielcode löschen.
 6. Die Datei [tools/cors-proxy/worker.js](../tools/cors-proxy/worker.js) auf GitHub öffnen und den **ganzen** Inhalt kopieren (am einfachsten mit dem Kopieren-Knopf oben rechts über dem Code). Im Editor von Cloudflare einfügen und wieder auf **Deploy** klicken.
 7. Die Adresse des Workers notieren, z. B. `https://discmenu-proxy.dein-konto.workers.dev`.
-8. In der Web-App unter **SteamGridDB** als Proxy-Adresse eintragen: `https://discmenu-proxy.dein-konto.workers.dev/?url={url}`. Das `{url}` am Ende muss genau so mitgeschrieben werden.
+8. In der Web-App unter **Einstellungen** als Proxy-Adresse eintragen: `https://discmenu-proxy.dein-konto.workers.dev/?url={url}`. Das `{url}` am Ende muss genau so mitgeschrieben werden.
 9. Mit **Verbindung testen** prüfen, ob es klappt.
 
 Die Oberfläche von Cloudflare ändert sich gelegentlich, die Bezeichnungen können daher leicht abweichen. Die Schritte bleiben aber gleich.
 
-**Wichtig bei einem schon eingerichteten Proxy:** Für GOG und Epic muss der Worker die erweiterte Host-Liste kennen. Dazu im Cloudflare-Dashboard den Worker öffnen, auf **Edit code** klicken, den alten Code durch den ganzen Inhalt von `worker.js` ersetzen (siehe Schritt 6) und **Deploy** klicken. Die Proxy-Adresse in der Web-App bleibt gleich.
+### Worker aktualisieren
 
-**Ist der Worker aktuell?** Der Worker meldet seine **Version** und die Liste der erlaubten Hosts (Abfrage `https://<dein-worker>/?info=1`). In den Einstellungen zeigt **"Verbindung testen"** dazu eine Zeile **"Proxy-Worker"**: **Version 2 (aktuell)** mit Häkchen, oder ein **Kreuz**, wenn der Worker zu alt ist (auch ein alter Worker ganz ohne Versionsangabe) oder einen Host nicht erlaubt, den die Tools brauchen, mit dem Hinweis, den aktuellen Code einzuspielen. Ein Worker mit einer **neueren** Version als das Tool kennt, steht **gelb** da (⚠, läuft, aber mit Hinweis). Häkchen sind **grün**, Kreuze **rot**. Zusätzlich steht jeder Dienst, der nicht erreichbar ist, einzeln mit Kreuz und Meldung da, und die Zeile oben nennt, wie viele und welche es sind. Beim Ändern von `worker.js` wird `VERSION` dort und `WORKER_VERSION` in `app/online.js` und `app/menu.js` erhöht (ein Test prüft, dass alle drei gleich sind und der Worker alle Hosts der Tools erlaubt).
+Ändert sich `worker.js` (z. B. für neue Dienste), muss der eigene Worker den neuen Code bekommen. **Verbindung testen** in den Einstellungen zeigt das an: In der Zeile **Proxy-Worker** steht dann ein rotes Kreuz mit "Bitte den aktuellen Worker-Code einspielen" (siehe unten). So geht es, die Proxy-Adresse in der Web-App bleibt dabei gleich:
+
+1. Bei [Cloudflare](https://dash.cloudflare.com/) anmelden.
+2. Links in der Seitenleiste auf **Compute** (bzw. **Compute (Workers)**) und dann auf **Workers & Pages** klicken.
+3. In der Liste den eigenen Worker anklicken (z. B. `discmenu-proxy`).
+4. Oben rechts auf **Edit code** (Code bearbeiten) klicken. Der Editor zeigt den bisherigen Code des Workers.
+5. Den Code ersetzen, eine der beiden Möglichkeiten:
+   - **Kopieren und einfügen:** Im Editor mit **Strg+A** alles markieren und löschen. Die Datei [tools/cors-proxy/worker.js](../tools/cors-proxy/worker.js) auf GitHub öffnen, den ganzen Inhalt kopieren (Kopieren-Knopf oben rechts über dem Code) und im Editor einfügen.
+   - **Datei ersetzen:** `worker.js` von GitHub herunterladen (Knopf **Download raw file** über dem Code), im Editor links die bisherige Datei löschen und die heruntergeladene hochladen bzw. hineinziehen.
+6. Oben rechts auf den blauen Knopf **Deploy** klicken. Nach zwei bis drei Sekunden läuft der neue Code.
+7. In der Web-App unter **Einstellungen → Verbindung testen** prüfen: In der Zeile **Proxy-Worker** steht jetzt **Version … (aktuell)** mit grünem Häkchen. Steht noch die alte Version da, die Seite mit Strg+F5 neu laden und noch einmal testen.
+
+Die Variable `ALLOWED_ORIGIN` (siehe unten) bleibt beim Aktualisieren erhalten, sie gehört zu den Einstellungen des Workers, nicht zum Code.
+
+**Ist der Worker aktuell?** Der Worker meldet seine **Version** und die Liste der erlaubten Hosts (Abfrage `https://<dein-worker>/?info=1`). In den Einstellungen zeigt **"Verbindung testen"** dazu eine Zeile **"Proxy-Worker"**: **Version 2 (aktuell)** mit Häkchen, oder ein **Kreuz**, wenn der Worker zu alt ist (auch ein alter Worker ganz ohne Versionsangabe) oder einen Host nicht erlaubt, den die Tools brauchen, mit dem Hinweis, den aktuellen Code einzuspielen. Ein Worker mit einer **neueren** Version als das Tool kennt, steht **gelb** da (⚠, läuft, aber mit Hinweis). Häkchen sind **grün**, Kreuze **rot**. Zusätzlich steht jeder Dienst, der nicht erreichbar ist, einzeln mit Kreuz und Meldung da, und die Zeile oben nennt, wie viele und welche es sind. Beim Ändern von `worker.js` wird `VERSION` dort und `WORKER_VERSION` in `app/online.js` erhöht (ein Test prüft, dass beide gleich sind und der Worker alle Hosts der Web-App erlaubt).
 
 Der Proxy leitet nur GET-Anfragen an `steamgriddb.com` (mit Unterdomains), `store.steampowered.com`, `catalog.gog.com`, `api.gog.com` und `store-content.ak.epicgames.com` weiter, ergänzt die CORS-Header und reicht den API-Schlüssel durch. Ändert SteamGridDB seinen Bild-Host, muss die Liste `ALLOWED_HOSTS` angepasst werden. Das Kontingent des kostenlosen Cloudflare-Tarifs reicht für diesen Zweck nach bisherigem Wissen aus, die aktuellen Grenzen stehen bei Cloudflare.
 

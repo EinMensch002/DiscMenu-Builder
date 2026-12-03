@@ -9,7 +9,7 @@ const GER = /[äöüß]|\b(und|der|die|das|nicht|bitte|oder|für|wird|mit|auf|zu
 
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1500, height: 950 } });
+  const page = await browser.newPage({ viewport: { width: 1500, height: 950 } }); await page.addInitScript(() => { try { localStorage.setItem('discmenu-seen', '1'); } catch (e) {} });          // nicht der erste Besuch: Abschnitte bleiben offen
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   const dialogs = []; page.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
   await page.goto(url);
@@ -100,6 +100,7 @@ const GER = /[äöüß]|\b(und|der|die|das|nicht|bitte|oder|für|wird|mit|auf|zu
   assert.equal(await page.locator('#bPrint').textContent(), 'Drucken');
   assert.equal(await page.title(), 'DiscMenu-Builder – Menü und Hülle für Spiele-Discs');
   assert.equal(await page.getAttribute('[data-k=title]', 'placeholder'), 'z. B. The Witcher: Enhanced Edition');
+  await page.evaluate(() => { document.querySelector('[data-k=lang]').closest('details').open = true; });          // nach Neues Projekt ist alles eingeklappt (#58)
   assert.equal(await page.locator('[data-k=lang]').isVisible(), true);
   assert.match(await page.locator('#notes').textContent(), /Es fehlt noch das Frontcover/);
   assert.equal(await page.evaluate(() => CoverApp.state.lang), 'en', 'Die Beschriftungssprache bleibt, bis man sie ändert');
