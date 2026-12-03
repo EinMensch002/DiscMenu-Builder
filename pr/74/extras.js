@@ -11,7 +11,7 @@
   const LINKS = {
     sgdb: 'https://www.steamgriddb.com/', brandfetch: 'https://developers.brandfetch.com/', sgdbKey: 'https://www.steamgriddb.com/profile/preferences/api', cf: 'https://dash.cloudflare.com/',
     worker: REPO + '/blob/main/tools/cors-proxy/worker.js', setup: DOCS + '#einrichten-steamgriddb', proxy: DOCS + '#proxy-einrichten-cloudflare-worker',
-    secure: DOCS + '#proxy-auf-die-eigene-seite-beschränken-empfohlen', update: DOCS + '#worker-aktualisieren', cors: DOCS + '#proxy-cors', backup: DOCS + '#einstellungen-in-einer-datei-sichern',
+    secure: DOCS + '#proxy-auf-die-eigene-seite-beschränken-empfohlen', update: DOCS + '#worker-aktualisieren', release: REPO + '/releases/latest', cors: DOCS + '#proxy-cors', backup: DOCS + '#einstellungen-in-einer-datei-sichern',
   };
 
   /* ---------- kleine Hilfen ---------- */
@@ -122,7 +122,8 @@
           const bad = res.filter((r) => !r.ok);
           say(msg, bad.length ? bad.length + ' von ' + res.length + ' Verbindungen funktionieren nicht: ' + bad.map((r) => r.name).join(', ') + '. Details unten.' : 'Alle Verbindungen in Ordnung.', !!bad.length);
           tests.replaceChildren(...res.map((r) => h('div', { class: 'tline ' + (!r.ok ? 'bad' : r.warn ? 'warn' : 'good') }, h('b', { class: 'tmark' }, !r.ok ? '✗' : r.warn ? '⚠' : '✓'), ' ' + r.name + ': ' + r.text,
-            r.name === 'Proxy-Worker' && !r.ok && /Version|Worker-Code/.test(r.text) ? [' ', ext('Anleitung: Worker aktualisieren', LINKS.update)] : null)));          // #71
+            r.name === 'Proxy-Worker' && !r.ok && /Version|Worker-Code/.test(r.text) ? [' ', ext('Anleitung: Worker aktualisieren', LINKS.update)] : null,          // #71: Worker älter als die Seite
+            r.name === 'Proxy-Worker' && r.ok && r.warn ? [' ', ext('Neueste Version', LINKS.release)] : null)));          // Seite älter als der Worker (z. B. Zwischenspeicher oder alte Einzeldatei)
         } }, 'Verbindung testen'),
         h('button', { type: 'button', onclick: () => { O.settings.save('', ''); O.settings.saveBrandfetch(''); key.value = ''; proxy.value = ''; bf.value = ''; say(msg, 'Gespeicherte Werte gelöscht.'); } }, 'Löschen')),
       tests,

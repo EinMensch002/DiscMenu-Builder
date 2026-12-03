@@ -159,7 +159,8 @@
     if (!info || typeof info.version !== 'number') throw new Error('Alte Version des Proxy-Workers (ohne Versionsangabe), aktuell ist Version ' + WORKER_VERSION + '. Bitte den aktuellen Worker-Code einspielen.');
     const missing = REQUIRED_HOSTS.filter((h) => !(info.hosts || []).some((src) => { try { return new RegExp(src).test(h); } catch (e) { return false; } }));
     if (info.version < WORKER_VERSION || missing.length) throw new Error('Proxy-Worker Version ' + info.version + ', aktuell ist ' + WORKER_VERSION + (missing.length ? '. Er erlaubt nicht: ' + missing.join(', ') : '') + '. Bitte den aktuellen Worker-Code einspielen.');
-    return info.version > WORKER_VERSION ? { warn: true, text: 'Version ' + info.version + ' (neuer als dieses Tool)' } : { text: 'Version ' + info.version + ' (aktuell)' };
+    /* Ein neuerer Worker läuft trotzdem (er erlaubt mindestens alle Hosts, die diese Seite braucht, sonst oben ein Fehler). Meist ist dann die Seite veraltet. */
+    return info.version > WORKER_VERSION ? { warn: true, text: 'Version ' + info.version + ' (neuer als diese Seite: Seite mit Strg+F5 neu laden oder die neueste Version herunterladen)' } : { text: 'Version ' + info.version + ' (aktuell)' };
   }
 
   /* Stand des Proxy-Workers für Hinweise in den Such-Dialogen (Steam, GOG, SteamGridDB, Beschreibungen): einmal je Seite und Proxy-Adresse geprüft.
