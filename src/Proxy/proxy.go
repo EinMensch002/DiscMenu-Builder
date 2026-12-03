@@ -84,7 +84,8 @@ func (p *Proxy) logf(format string, a ...any) {
 	p.Log(now().Format("15:04:05") + "  " + fmt.Sprintf(format, a...))
 }
 
-// Pfad für das Log kürzen: keine Suchbegriffe oder Schlüssel aus der Adresse, lange Pfade abgeschnitten.
+// Pfad für das Log kürzen: ohne Abfrageteil (?…), lange Pfade abgeschnitten. Suchbegriffe im Pfad (z. B. bei SteamGridDB) bleiben sichtbar,
+// das Log erscheint nur im Fenster auf diesem Gerät. Der API-Schlüssel steht nie im Log (er kommt als Kopfzeile).
 func shortPath(u *url.URL) string {
 	s := u.EscapedPath()
 	if len(s) > 60 {
