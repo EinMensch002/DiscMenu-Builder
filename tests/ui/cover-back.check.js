@@ -387,6 +387,23 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   }, GER.source);
   assert.deepEqual(bad, [], 'Deutsche Reste im Editor');
 
+  // Testdruck (?debug=true): ohne den Schalter kein Knopf, mit ihm nur Umriss, Knickkanten und Sollmaße; Ausschalten stellt alles wieder her
+  assert.equal(await page.locator('#bTestPrint').isHidden(), true, 'Testdruck ohne ?debug=true versteckt');
+  await page.goto(url.replace('#huelle', '?debug=true#huelle'));
+  await page.evaluate(() => CoverApp.patch({ caseType: 'normal' }));
+  await page.locator('details.menu:has(#bTestPrint) > summary').click();
+  await page.click('#bTestPrint');
+  await page.waitForFunction(() => document.querySelector('#cover').classList.contains('debug-test'));
+  const dbg = await page.evaluate(() => { const c = document.querySelector('#cover'), a = getComputedStyle(c, '::after'); return { text: c.dataset.dbg, content: a.content, border: a.borderTopWidth, title: getComputedStyle(document.querySelector('#spineTitle') || c.querySelector('.spine *')).visibility }; });
+  assert.equal(dbg.text, '273 × 183 mm\n130 | 14 | 129 mm', 'Sollmaße der DVD-Hülle: ' + JSON.stringify(dbg));
+  assert.ok(dbg.content.includes('273') && parseFloat(dbg.border) > 0 && dbg.title === 'hidden', 'Nur Umriss und Maße sichtbar: ' + JSON.stringify(dbg));
+  await page.evaluate(() => CoverApp.patch({ caseType: 'slim' }));
+  await page.waitForFunction(() => document.querySelector('#cover').dataset.dbg.startsWith('266 × 183 mm'));
+  await page.locator('details.menu:has(#bTestPrint) > summary').click();
+  await page.click('#bTestPrint');
+  await page.waitForFunction(() => !document.querySelector('#cover').classList.contains('debug-test'));
+  await page.evaluate(() => CoverApp.patch({ caseType: 'normal' }));
+
   assert.deepEqual(errors, [], 'Keine Skriptfehler');
   await browser.close();
   console.log('Rückseiten-Editor-Test bestanden');

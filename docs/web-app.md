@@ -375,7 +375,9 @@ Rücken und Vorderseite überlappen um 0,6 mm, damit beim Drucken keine helle Na
 
 Das Cover wird in Originalgröße (273 × 183 mm, Slim 266 × 183 mm) mittig auf das Blatt gesetzt. Die Schnittmarken liegen 2 bis 6 mm außerhalb des Covers und passen dadurch auf das Blatt. Ein Test stellt sicher, dass der Druck genau eine A4-Seite quer ergibt.
 
-**Tipp:** Miss nach dem ersten Ausdruck die Breite nach (273 mm). Weicht sie ab, steht im Druckdialog meist noch "Anpassen" statt 100 %.
+**Tipp:** Miss nach dem ersten Ausdruck die Breite nach (273 mm). Weicht sie ab, steht im Druckdialog meist noch "Anpassen" statt 100 % oder Ränder "Standard"/"Minimal" (dann verkleinert Chrome das Blatt).
+
+**Testdruck (nur zum Nachmessen):** Mit `?debug=true` in der Adresse (z. B. `…/DiscMenu-Builder/?debug=true#huelle`) steht unter **Sonstiges** der Knopf **Testdruck: Umriss und Knickkanten**. Das Cover zeigt dann nur seinen Umriss (Außenkante der Linie = Schnittkante), die zwei Knickkanten zwischen Rückseite, Rücken und Vorderseite und in der Rückseite die Sollmaße (z. B. "273 × 183 mm", "130 | 14 | 129 mm"). Ausdrucken und mit dem Lineal vergleichen: Stimmen die Maße, passen Drucker und Einstellungen. Das Projekt ändert sich dabei nicht, ein zweiter Klick (**Testdruck beenden**) zeigt das Cover wieder.
 
 ### Symbole
 
