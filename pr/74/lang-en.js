@@ -637,6 +637,7 @@
     'Server erreichbar, kein API-Schlüssel eingetragen (nur für die Bildsuche bei SteamGridDB nötig).': 'Server reachable, no API key entered (only needed for the image search on SteamGridDB).',
     'Steam hat für dieses Spiel kein Cover im Hochformat.': 'Steam has no portrait cover for this game.',
     'Steam hat für dieses Spiel kein Logo.': 'Steam has no logo for this game.',
+    'Übernommen. Steam hat für dieses Spiel kein Spiel-Logo, auf dem Rücken steht deshalb der Titel. Ein Logo findest Du eventuell per 🔎 bei SteamGridDB.': 'Imported. Steam has no game logo for this game, so the spine shows the title. You may find a logo on SteamGridDB via 🔎.',
     'Worker aktualisieren': 'Update the worker',
     'Steam (Bildadressen)': 'Steam (image addresses)',
     'Keine Client-ID eingetragen (optional).': 'No client ID entered (optional).',

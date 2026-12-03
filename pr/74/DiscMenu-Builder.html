@@ -709,7 +709,7 @@ body[data-view="menu"] [data-view="cover"], body[data-view="cover"] [data-view="
   <!-- Knöpfe, die nur zu einem Bereich gehören, stehen links neben dem Umschalter -->
   <button type="button" id="bPrev" class="pri" data-view="menu" title="Zeigt das Menü, wie es auf der Disc aussieht, mit simulierter Installation">Vorschau</button>
   <button type="button" id="bPrint" class="pri" data-view="cover">Drucken</button>
-  <span class="ver" id="ver" title="Stand dieser Seite: zeigt, welche Version geladen wurde">Version pr74-75a1c8f</span>
+  <span class="ver" id="ver" title="Stand dieser Seite: zeigt, welche Version geladen wurde">Version pr74-16cdde5</span>
   <!-- Rechts: gleich in beiden Bereichen, alles gilt für das ganze Projekt (Menü und Hülle) -->
   <nav>
     <span class="saveinfo" id="autoInfo" aria-live="polite"></span>
@@ -1816,6 +1816,7 @@ body[data-view="menu"] [data-view="cover"], body[data-view="cover"] [data-view="
     'Server erreichbar, kein API-Schlüssel eingetragen (nur für die Bildsuche bei SteamGridDB nötig).': 'Server reachable, no API key entered (only needed for the image search on SteamGridDB).',
     'Steam hat für dieses Spiel kein Cover im Hochformat.': 'Steam has no portrait cover for this game.',
     'Steam hat für dieses Spiel kein Logo.': 'Steam has no logo for this game.',
+    'Übernommen. Steam hat für dieses Spiel kein Spiel-Logo, auf dem Rücken steht deshalb der Titel. Ein Logo findest Du eventuell per 🔎 bei SteamGridDB.': 'Imported. Steam has no game logo for this game, so the spine shows the title. You may find a logo on SteamGridDB via 🔎.',
     'Worker aktualisieren': 'Update the worker',
     'Steam (Bildadressen)': 'Steam (image addresses)',
     'Keine Client-ID eingetragen (optional).': 'No client ID entered (optional).',
@@ -7144,7 +7145,7 @@ else window.CORE = CORE;                    // auch für project.js und extras.j
       const apply = async () => {
         App.patch(O.keepManualFeatures(current.patch, App.state.features));
         if (!coverChk.checked && !logoChk.checked) { closeDlg(); return; }
-        ok.disabled = true; const problems = [];
+        ok.disabled = true; const problems = []; let noLogo = false;
         if (coverChk.checked) {
           say(note, 'Steam-Cover wird geladen ...');
           try { const blob = await O.steamImage(item.id, 'cover'); await App.setImage('front', new File([blob], 'steam-' + item.id + '.jpg', { type: blob.type || 'image/jpeg' })); }
@@ -7153,9 +7154,14 @@ else window.CORE = CORE;                    // auch für project.js und extras.j
         if (logoChk.checked) {
           say(note, 'Spiel-Logo wird geladen ...');
           try { const blob = await O.steamImage(item.id, 'logo'); await App.setImage('spineLogo', new File([blob], 'steam-logo-' + item.id + '.png', { type: blob.type || 'image/png' })); }
-          catch (e) { problems.push('das Spiel-Logo für den Rücken (Steam hat für dieses Spiel keins unter der bekannten Adresse oder es ist nicht ladbar; der Rücken zeigt dann den Titel. Alternativ per 🔎 bei SteamGridDB suchen)'); }
+          catch (e) { if (/kein Logo/.test(e.message)) noLogo = true; else problems.push('das Spiel-Logo für den Rücken (Steam hat für dieses Spiel keins unter der bekannten Adresse oder es ist nicht ladbar; der Rücken zeigt dann den Titel. Alternativ per 🔎 bei SteamGridDB suchen)'); }
         }
-        if (!problems.length) { closeDlg(); return; }
+        if (!problems.length && !noLogo) { closeDlg(); return; }
+        if (!problems.length) {          // Steam hat schlicht kein Logo (z. B. bei noch nicht erschienenen Spielen): kein Fehler, nur ein Hinweis, der Dialog ist fertig
+          say(note, 'Übernommen. Steam hat für dieses Spiel kein Spiel-Logo, auf dem Rücken steht deshalb der Titel. Ein Logo findest Du eventuell per 🔎 bei SteamGridDB.');
+          ok.replaceWith(h('button', { type: 'button', class: 'pri', onclick: closeDlg }, 'Fertig')); return;
+        }
+        if (noLogo) problems.push('das Spiel-Logo für den Rücken (Steam hat für dieses Spiel keins unter der bekannten Adresse oder es ist nicht ladbar; der Rücken zeigt dann den Titel. Alternativ per 🔎 bei SteamGridDB suchen)');
         say(note, 'Die Angaben sind übernommen, nicht geladen wurde ' + problems.join(' und ') + '.', true);
         ok.disabled = false;
       };
