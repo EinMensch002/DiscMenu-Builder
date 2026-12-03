@@ -93,7 +93,9 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   await (await fchM).setFiles([path.resolve(path.dirname(latoPath), 'Lato-Regular.ttf'), path.resolve(path.dirname(latoPath), 'Lato-Light.ttf')]);
   await page.waitForFunction(() => CoverApp.fonts.list().length === 3);
   assert.deepEqual(await page.evaluate(() => CoverApp.fonts.list().map((f) => f.name)), ['Lato Bold', 'Lato Regular', 'Lato Light']);
-  assert.equal((await items())[0].font, await page.evaluate(() => CoverApp.fonts.list()[2].id));
+  const lastFont = await page.evaluate(() => CoverApp.fonts.list()[2].id);
+  for (let i = 0; i < 50 && (await items())[0].font !== lastFont; i++) await page.waitForTimeout(100);          // die Schrift wird dem Text erst nach dem Speichern zugewiesen (in der CI manchmal später)
+  assert.equal((await items())[0].font, lastFont);
   assert.equal(await page.locator('#bdlg .bed-panel optgroup[label="Eigene Schriften"] option').count(), 3, 'Eigene Schriften stehen in der Auswahl');
   await page.click('#bdlg .bed-panel button:has-text("Diese eigene Schrift löschen")');
   await page.waitForFunction(() => CoverApp.fonts.list().length === 2);

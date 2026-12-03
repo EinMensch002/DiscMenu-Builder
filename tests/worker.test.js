@@ -19,6 +19,8 @@ test('Nur GET, nur erlaubte Hosts, nur https', async () => {
   assert.equal((await call('https://evil.example/')).status, 403);
   assert.equal((await call('https://steamgriddb.com.evil.example/')).status, 403);
   assert.equal((await call('http://store.steampowered.com/')).status, 403);
+  assert.equal((await call('https://steampowered.com.evil.example/')).status, 403);
+  assert.equal((await call('https://evilsteamstatic.com/')).status, 403);
   assert.equal((await worker.fetch(new Request('https://proxy.example/'), {})).status, 400);
 });
 

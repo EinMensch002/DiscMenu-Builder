@@ -104,7 +104,7 @@ test('Steam: Fehler des Proxys werden in verständliche Meldungen übersetzt', a
   assert.deepEqual(await worker({ version: O.WORKER_VERSION - 1, hosts: info.hosts }), { ok: false, text: 'Proxy-Worker Version ' + (O.WORKER_VERSION - 1) + ', aktuell ist ' + O.WORKER_VERSION + '. Bitte den aktuellen Worker-Code einspielen.' });
   assert.match((await worker('kein JSON', 400)).text, /Alte Version des Proxy-Workers \(ohne Versionsangabe\)/);
   const miss = await worker({ version: O.WORKER_VERSION, hosts: info.hosts.filter((h) => !/gog/.test(h)) }); assert.equal(miss.ok, false); assert.match(miss.text, /Er erlaubt nicht: catalog\.gog\.com, api\.gog\.com/);
-  assert.deepEqual(await worker({ version: O.WORKER_VERSION + 1, hosts: info.hosts }), { ok: true, warn: true, text: 'Version ' + (O.WORKER_VERSION + 1) + ' (neuer als dieses Tool)' });                                   // ohne Client-ID: kein Fehler
+  assert.deepEqual(await worker({ version: O.WORKER_VERSION + 1, hosts: info.hosts }), { ok: true, warn: true, text: 'Version ' + (O.WORKER_VERSION + 1) + ' (neuer als diese Seite: Seite mit Strg+F5 neu laden oder die neueste Version herunterladen)' });                                   // ohne Client-ID: kein Fehler
   O.settings.saveBrandfetch('ID1');
   const bfOk = await run(async (u) => ({ ok: true, status: 200, json: async () => (/brandfetch/.test(u) ? [{ brandId: 'b', name: 'Valve', domain: 'valve.com' }] : { search: [] }), text: async () => '' }), () => O.testConnection());
   assert.deepEqual(bfOk.slice(-2).map((r) => [r.name, r.ok]), [['Wikidata (Publisher-Logos)', true], ['Brandfetch', true]]); assert.match(bfOk[bfOk.length - 1].text, /1 Treffer/);
@@ -114,7 +114,43 @@ test('Steam: Fehler des Proxys werden in verständliche Meldungen übersetzt', a
   O.settings.save('', '');
   const none = await run(async () => { throw new TypeError('x'); }, () => O.testConnection());
   assert.deepEqual(none.map((r) => [r.name, r.ok]), [['Proxy', false], ['Steam-Shop', false], ['SteamGridDB', false], ['GOG-Katalog', false], ['GOG-Spieldaten', false], ['GOG-Bilder', false], ['Epic Games Store', false], ['Übersetzung (MyMemory)', false], ['Wikidata (Publisher-Logos)', false], ['Brandfetch', true]]);
-  assert.match(none[0].text, /Kein Proxy/); assert.match(none[2].text, /Kein API-Schlüssel/);
+  assert.match(none[0].text, /Kein Proxy/);
+  // #70: ohne API-Schlüssel, Server erreichbar (401): gelb statt rot; nicht erreichbar oder Host gesperrt: rot
+  O.settings.save('', 'https://proxy.example/?url={url}');
+  const sg = async (status, body = '') => (await run(async (u) => (/steamgriddb/.test(u) ? { ok: status < 400, status, json: async () => ({}), text: async () => body } : { ok: true, status: 200, json: async () => ok(u), text: async () => '' }), () => O.testConnection())).find((r) => r.name === 'SteamGridDB');
+  const sg401 = await sg(401); assert.equal(sg401.ok, true); assert.equal(sg401.warn, true); assert.match(sg401.text, /Server erreichbar, kein API-Schlüssel/);
+  const sg403 = await sg(403, 'Dieser Host ist nicht erlaubt.'); assert.equal(sg403.ok, false); assert.match(sg403.text, /Worker-Code ist wahrscheinlich veraltet/);
+  assert.equal((await sg(500)).ok, false);
+  O.settings.save('', '');
+});
+
+test('Steam-Bilder (#72): erst die alten festen Adressen, sonst die Adressen aus IStoreBrowseService über den Proxy', async () => {
+  const run = async (impl, fn) => { const old = globalThis.fetch; globalThis.fetch = impl; try { return await fn(); } finally { globalThis.fetch = old; } };
+  const assets = { asset_url_format: 'steam/apps/4242/${FILENAME}?t=1', library_capsule: 'aa11/library_capsule.jpg', library_capsule_2x: 'aa11/library_capsule_2x.jpg', header: 'bb22/header.jpg' };
+  assert.deepEqual(O.steamAssetUrls(assets), { cover: ['https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4242/aa11/library_capsule_2x.jpg?t=1', 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4242/aa11/library_capsule.jpg?t=1'], logo: [] });
+  assert.deepEqual(O.steamAssetUrls(null), { cover: [], logo: [] });
+  O.settings.save('', 'https://proxy.example/?url={url}');
+  const seen = [];
+  const impl = (oldOk) => async (u) => {
+    seen.push(u);
+    const blob = async () => ({ size: 1, url: u });
+    if (u.startsWith('https://cdn.akamai.steamstatic.com/')) return { ok: oldOk, status: oldOk ? 200 : 404, blob };
+    if (u.startsWith('https://shared.akamai.steamstatic.com/')) return { ok: true, status: 200, blob };
+    const t = new URL(u).searchParams.get('url') || '';
+    if (/IStoreBrowseService/.test(t)) return { ok: true, status: 200, json: async () => ({ response: { store_items: [{ appid: JSON.parse(new URL(t).searchParams.get('input_json')).ids[0].appid, assets }] } }), text: async () => '' };
+    return { ok: false, status: 404, text: async () => '' };
+  };
+  // Ältere Spiele: alte Adresse klappt, keine Nachfrage bei Steam
+  assert.equal((await run(impl(true), () => O.steamImage(4241, 'cover'))).url, 'https://cdn.akamai.steamstatic.com/steam/apps/4241/library_600x900_2x.jpg');
+  assert.ok(!seen.some((u) => /IStoreBrowseService/.test(decodeURIComponent(u))));
+  // Neuere Spiele: alte Adressen 404, dann das Hochformat aus der Antwort; ohne Logo eine klare Meldung; die Antwort wird nur einmal geholt
+  seen.length = 0;
+  assert.equal((await run(impl(false), () => O.steamImage(4242, 'cover'))).url, 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4242/aa11/library_capsule_2x.jpg?t=1');
+  await run(impl(false), () => assert.rejects(O.steamImage(4242, 'logo'), /kein Logo/));
+  assert.equal(seen.filter((u) => /IStoreBrowseService/.test(decodeURIComponent(u))).length, 1);
+  // Veralteter Worker: verständliche Meldung
+  await run(async (u) => (u.startsWith('https://proxy.example/') ? { ok: false, status: 403, text: async () => 'Dieser Host ist nicht erlaubt.' } : { ok: false, status: 404 }), () => assert.rejects(O.steamImage(4243, 'cover'), /Der Proxy erlaubt Steam \(Bildadressen\) nicht/));
+  O.settings.save('', '');
 });
 
 test('Projektdatei: Bilder der Gestaltungsfläche (d1, d2) und die Elemente überstehen Export und Import, fremde Schlüssel nicht', async () => {
