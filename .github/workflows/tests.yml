@@ -1,6 +1,6 @@
 name: Tests
 
-# Geprüft werden die Web-App (Node) und der gemeinsame Go-Teil von Builder und Player (src/Shared: Rezept lesen, auch die
+# Geprüft werden die Web-App (Node: Logik-Tests, dazu die Browser-Tests mit Playwright) und der gemeinsame Go-Teil von Builder und Player (src/Shared: Rezept lesen, auch die
 # recipe.json der Web-App). Player, Windows-Build und Wine-Rauchtest laufen vorerst nicht mit, von Hand: go test ./... und scripts/build.sh.
 # Zum Wiederaktivieren der übrigen Prüfungen (go test ./..., windows, wine) die Jobs aus dem Verlauf dieser Datei zurückholen (Commit vor dieser Änderung).
 
@@ -23,6 +23,22 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+
+  # Bedienung im echten Browser (tests/ui/*.check.js, npm run test:ui): Dienste werden dort mit page.route nachgebaut, keine echten Verbindungen
+  browser:
+    name: Browser-Tests (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Chromium für Playwright einrichten
+        run: npx playwright install --with-deps chromium
+      - run: npm run test:ui
 
   go:
     name: Rezept lesen (Go, src/Shared)

@@ -37,7 +37,7 @@ Kurzer Überblick, damit eine neue Sitzung ohne den ganzen Verlauf weiterarbeite
 ## Tests (vor jedem Push ausführen)
 ```bash
 npm test          # Logik-Tests, schnell
-npm run test:ui   # Browser-Tests mit Playwright (Chromium ist vorinstalliert), dauert einige Minuten
+npm run test:ui   # Browser-Tests mit Playwright (Chromium ist vorinstalliert), dauert einige Minuten, läuft auch in der CI
 npm run build     # Ein-Datei-Build: dist/DiscMenu-Builder.html
 ```
 - Neue Funktion: Logik-Test in `tests/cover.test.js` oder `tests/cover-files.test.js`, Bedienung in `tests/ui/cover-back.check.js` (Dienste mit `page.route` nachbauen, keine echten Verbindungen).
@@ -46,6 +46,6 @@ npm run build     # Ein-Datei-Build: dist/DiscMenu-Builder.html
 
 ## Roadmap (kurz, Details in `README.md`)
 - Web-App zusammengeführt (eine Seite, ein Projekt, `recipe.json`), Englisch, Ein-Datei-Build und Release v1.0 sind fertig. Offene Punkte stehen als Issues mit Meilensteinen im GitHub Project (https://github.com/users/EinMensch002/projects/1). Issue-Kommentare an Tester schreibt Claude mit dem Hinweis, dass sie von Claude im Auftrag von EinMensch002 stammen.
-- Browser-Tests setzen per `addInitScript` die Markierung `discmenu-seen` (sonst wäre beim "ersten Besuch" alles eingeklappt).
+- Browser-Tests setzen per `addInitScript` die Markierung `discmenu-seen` (sonst wäre beim "ersten Besuch" alles eingeklappt) und Deutsch als Sprache, falls keine gewählt ist (die CI hat einen englischen Browser).
 - Rückseite: Umriss, eigene Vorlagen, eigene Schriften, Sichern/Einlesen mit Auswahl und 18 mitgelieferte Spiele-Schriften sind fertig (Format und Regeln: `files.js` `packBundle`/`planImport`/`applyImport`, Schriftliste in `back-design.js` `FONTS`, Dateien und Lizenzen in `app/assets/fonts/games/`). Eigene Schriften reisen in der Projektdatei (ZIP, Ordner `fonts/`, `files.js` `packProject`/`unpackProject`) mit. Offen: Raster im Editor. Ein-Datei-Build: `npm run build` (`scripts/build-single.js`), Bilder im Code immer über `asset()`/`setImg()` setzen, sonst fehlen sie in der einen Datei.
 - Offene manuelle Prüfungen (echter Druck, Firefox/Safari, echter Proxy) stehen in `docs/manuelle-pruefung.md`.
