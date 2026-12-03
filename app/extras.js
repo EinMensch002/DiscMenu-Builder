@@ -512,7 +512,7 @@
       const apply = async () => {
         App.patch(O.keepManualFeatures(current.patch, App.state.features));
         if (!coverChk.checked && !logoChk.checked) { closeDlg(); return; }
-        ok.disabled = true; const problems = [];
+        ok.disabled = true; const problems = []; let noLogo = false;
         if (coverChk.checked) {
           say(note, 'Steam-Cover wird geladen ...');
           try { const blob = await O.steamImage(item.id, 'cover'); await App.setImage('front', new File([blob], 'steam-' + item.id + '.jpg', { type: blob.type || 'image/jpeg' })); }
@@ -521,9 +521,14 @@
         if (logoChk.checked) {
           say(note, 'Spiel-Logo wird geladen ...');
           try { const blob = await O.steamImage(item.id, 'logo'); await App.setImage('spineLogo', new File([blob], 'steam-logo-' + item.id + '.png', { type: blob.type || 'image/png' })); }
-          catch (e) { problems.push('das Spiel-Logo für den Rücken (Steam hat für dieses Spiel keins unter der bekannten Adresse oder es ist nicht ladbar; der Rücken zeigt dann den Titel. Alternativ per 🔎 bei SteamGridDB suchen)'); }
+          catch (e) { if (/kein Logo/.test(e.message)) noLogo = true; else problems.push('das Spiel-Logo für den Rücken (Steam hat für dieses Spiel keins unter der bekannten Adresse oder es ist nicht ladbar; der Rücken zeigt dann den Titel. Alternativ per 🔎 bei SteamGridDB suchen)'); }
         }
-        if (!problems.length) { closeDlg(); return; }
+        if (!problems.length && !noLogo) { closeDlg(); return; }
+        if (!problems.length) {          // Steam hat schlicht kein Logo (z. B. bei noch nicht erschienenen Spielen): kein Fehler, nur ein Hinweis, der Dialog ist fertig
+          say(note, 'Übernommen. Steam hat für dieses Spiel kein Spiel-Logo, auf dem Rücken steht deshalb der Titel. Ein Logo findest Du eventuell per 🔎 bei SteamGridDB.');
+          ok.replaceWith(h('button', { type: 'button', class: 'pri', onclick: closeDlg }, 'Fertig')); return;
+        }
+        if (noLogo) problems.push('das Spiel-Logo für den Rücken (Steam hat für dieses Spiel keins unter der bekannten Adresse oder es ist nicht ladbar; der Rücken zeigt dann den Titel. Alternativ per 🔎 bei SteamGridDB suchen)');
         say(note, 'Die Angaben sind übernommen, nicht geladen wurde ' + problems.join(' und ') + '.', true);
         ok.disabled = false;
       };

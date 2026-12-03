@@ -48,6 +48,8 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
     if (/catalog\.gog\.com/.test(target)) return ok({ products: [{ id: '1', title: 'Beispiel' }] });
     if (/api\.gog\.com\/v2\/games/.test(target)) return ok(JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'fixtures', 'gog-witcher-v2.json'), 'utf8')));
     if (/storesearch/.test(target)) return ok({ items: [{ id: 70, name: 'Half-Life' }, { id: 71, name: 'Half-Life 2' }] });
+    if (/IStoreBrowseService/.test(target)) return ok({ response: { store_items: [{ appid: 4242, assets: { asset_url_format: 'steam/apps/4242/${FILENAME}?t=1', library_capsule: 'aa11/library_capsule.jpg' } }] } });
+    if (/appdetails\?l=english&appids=4242/.test(target)) return ok({ 4242: { success: true, data: { name: 'Neues Spiel', platforms: { windows: true, mac: false, linux: false }, categories: [{ id: 2 }] } } });
     if (/appdetails\?l=english&appids=1091500/.test(target)) return ok({ 1091500: { success: true, data: { name: 'Cyberpunk 2077', pc_requirements: { minimum: STEAM_CP }, platforms: { windows: true, mac: false, linux: false }, categories: [{ id: 2 }, { id: 22 }, { id: 28 }] } } });
     if (/appdetails/.test(target)) return ok({ 70: { success: true, data: { name: 'Half-Life', publishers: ['Valve'], developers: ['Valve'], ratings: { usk: { rating: '12' } }, pc_requirements: { minimum: STEAM_MIN, recommended: '<ul><li><strong>Memory:</strong> 4 GB RAM<br></li></ul>' }, platforms: { windows: true, mac: false, linux: true }, categories: [{ id: 2 }, { id: 1 }, { id: 22 }, { id: 28 }] } } });
     if (/autocomplete/.test(target)) return ok({ success: true, data: [{ id: 5, name: 'Half-Life', verified: true, release_date: 910000000 }] });
@@ -70,7 +72,9 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   // Commons: Special:FilePath hat kein CORS (nur als <img> nutzbar), die Bilddatei kommt über die API von upload.wikimedia.org
   await page.route('https://commons.wikimedia.org/w/api.php**', (route) => { cdnCalls.push(route.request().url()); return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify({ query: { pages: { 1: { imageinfo: [{ thumburl: 'https://upload.wikimedia.org/thumb/800px-Valve_logo.svg.png' }] } } } }) }); });
   await page.route('https://commons.wikimedia.org/wiki/**', (route) => route.fulfill({ status: 200, headers: { 'content-type': 'image/png' }, body: PNG }));   // ohne CORS-Header
-  await page.route(/https:\/\/(upload\.wikimedia\.org|cdn\.akamai\.steamstatic\.com)\/.*/, (route) => { cdnCalls.push(route.request().url()); return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'image/png' }, body: PNG }); });
+  await page.route('https://shared.akamai.steamstatic.com/**', (route) => { cdnCalls.push(route.request().url()); return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'image/png' }, body: PNG }); });
+  // App 4242 steht für ein neueres Spiel: unter den alten festen Adressen gibt es nichts (#72)
+  await page.route(/https:\/\/(upload\.wikimedia\.org|cdn\.akamai\.steamstatic\.com)\/.*/, (route) => { if (/\/steam\/apps\/4242\//.test(route.request().url())) return route.fulfill({ status: 404, headers: CORS, body: '' }); cdnCalls.push(route.request().url()); return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'image/png' }, body: PNG }); });
   await page.route('https://api.mymemory.translated.net/**', (route) => route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify({ responseData: { translatedText: 'Hallo' } }) }));   // Übersetzung im Verbindungstest, sonst echte Verbindung
   await page.route('https://cdn.test/**', (route) => route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'image/png' }, body: PNG }));
 
@@ -412,6 +416,21 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   assert.match(await page.locator('#specs').innerText(), /Intel Core i7-6700[\s\S]*AMD Ryzen 5 1600[\s\S]*GeForce GTX 1060 6 GB[\s\S]*Radeon RX 580 8 GB/);
   // Die lange Zusatzangabe passt in das Feld: Die Liste endet innerhalb der Rückseite
   assert.ok(await page.evaluate(() => { const p = document.querySelector('.panel-back').getBoundingClientRect(), s = document.querySelector('#specs').getBoundingClientRect(); return s.bottom <= p.bottom && s.top >= p.top; }), 'Angaben ragen aus dem Feld');
+
+  // #72: neueres Spiel ohne Bilder unter den alten Adressen und ohne Logo: Cover über IStoreBrowseService, beim Logo nur ein Hinweis (kein Fehler), Knopf "Fertig"
+  await page.click('[data-img=front] .x'); await page.click('[data-img=spineLogo] .x');
+  await openMenu('Daten übernehmen'); await page.click('#bSteam');
+  await page.fill('#dlg input[type=text]', '4242'); await page.click('#dlg button:has-text("Suchen")');
+  await page.waitForSelector('#dlg .shown');
+  await page.locator('#dlg label.chk input[type=checkbox]').nth(0).check(); await page.locator('#dlg label.chk input[type=checkbox]').nth(1).check();
+  await page.click('#dlg button.pri:has-text("Übernehmen")');
+  await page.waitForSelector('#dlg button.pri:has-text("Fertig")');
+  assert.match(await page.locator('#dlg').innerText(), /kein Spiel-Logo, auf dem Rücken steht deshalb der Titel/);
+  assert.equal(await page.locator('#dlg .dmsg.err').count(), 0, 'kein roter Fehler, nur weil Steam kein Logo hat');
+  assert.ok(cdnCalls.some((u) => /store_item_assets\/steam\/apps\/4242\/aa11\/library_capsule\.jpg/.test(u)), 'Cover von der neuen Adresse geladen');
+  await page.waitForFunction(() => document.querySelector('[data-img=front]').classList.contains('has') && !document.querySelector('[data-img=spineLogo]').classList.contains('has'));
+  await page.click('#dlg button.pri:has-text("Fertig")');
+  assert.equal(await page.locator('#dlg').evaluate((d) => d.open), false);
 
   // ---- Projekt exportieren und importieren ----
   const giveImage = (key, w, h, type) => page.evaluate(async ({ key, w, h, type }) => {
