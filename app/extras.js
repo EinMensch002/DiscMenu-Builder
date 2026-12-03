@@ -739,6 +739,19 @@
   $('#bFolder').hidden = typeof window.showDirectoryPicker !== 'function';
   $('#bFolder').addEventListener('click', () => Menu.importFolder());
   $('#bDisc').hidden = typeof window.showDirectoryPicker !== 'function';
+  /* Testdruck (nur mit ?debug=true in der Adresse): Das Cover zeigt nur seinen Umriss und die zwei Knickkanten, dazu die Sollmaße in mm.
+     Ausgedruckt lässt sich so mit dem Lineal prüfen, ob Drucker und Druckeinstellungen die Größe genau treffen. Ändert das Projekt nicht. */
+  if (new URLSearchParams(location.search).get('debug') === 'true') {
+    const tb = $('#bTestPrint'), cover = $('#cover'); tb.hidden = false;
+    const label = () => { const c = App.caseDims(), f = (v) => String(Math.round(v * 10) / 10).replace('.', ','); return f(c.back + c.spine + c.front) + ' × ' + f(c.h) + ' mm\n' + f(c.back) + ' | ' + f(c.spine) + ' | ' + f(c.front) + ' mm'; };
+    tb.addEventListener('click', () => {
+      const on = !cover.classList.contains('debug-test');
+      if (on) cover.dataset.dbg = label(); cover.classList.toggle('debug-test', on);
+      tb.textContent = on ? 'Testdruck beenden' : 'Testdruck: Umriss und Knickkanten';
+      tb.closest('details').open = false;
+    });
+    App.onChange(() => { if (cover.classList.contains('debug-test')) cover.dataset.dbg = label(); });
+  }
   $('#bDisc').addEventListener('click', () => Menu.runDiscCheck());
   [...document.querySelectorAll('.drop .sg')].filter(ours).forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); const key = b.closest('.drop').dataset.img; key === 'publisher' ? openPublisherLogo() : openSteamGridDB(key); }));
 

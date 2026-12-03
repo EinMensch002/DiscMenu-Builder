@@ -302,6 +302,12 @@ dialog .f small:where(:not(#viewMenu, #viewMenu *)) { display: block; margin-top
   .scalebox:where(:not(#viewMenu, #viewMenu *)) { width: 297mm; height: 209.5mm; box-shadow: none; border-radius: 0; }
   .sheet:where(:not(#viewMenu, #viewMenu *)) { transform: none; height: 209.5mm; }
 }
+/* Testdruck (nur mit ?debug=true, extras.js): Inhalt ausblenden, nur Umriss des Covers und die zwei Knickkanten (Rückseite|Rücken|Vorderseite) zeichnen.
+   Die Linien liegen innen am Rand, die Außenkante der Linie ist die Schnittkante. Die Maße stehen als Text in der Mitte zum Vergleich mit dem Lineal. */
+.cover.debug-test:where(:not(#viewMenu, #viewMenu *)) { background: #fff !important; }
+.cover.debug-test *:where(:not(#viewMenu, #viewMenu *)) { visibility: hidden !important; }
+.cover.debug-test:where(:not(#viewMenu, #viewMenu *))::after { content: attr(data-dbg); visibility: visible; position: absolute; inset: 0; z-index: 100; box-sizing: border-box; border: .25mm solid #000; display: flex; align-items: center; justify-content: center; padding-right: calc(var(--spine) + var(--front)); text-align: center; white-space: pre; font: 3.2mm/1.5 Lato, "Segoe UI", sans-serif; color: #000;
+  background: linear-gradient(#000, #000) no-repeat calc(var(--back) - .125mm) 0 / .25mm 100%, linear-gradient(#000, #000) no-repeat calc(var(--back) + var(--spine) - .125mm) 0 / .25mm 100%; background-origin: border-box; }
 /* Reiter für Mindest- und empfohlene Anforderungen im Formular */
 .reqtabs:where(:not(#viewMenu, #viewMenu *)) { display: flex; gap: 0; margin: 4px 0 10px; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
 .reqtabs button:where(:not(#viewMenu, #viewMenu *)) { flex: 1; border: 0; border-radius: 0; background: transparent; padding: 7px 8px; font: inherit; font-weight: 600; cursor: pointer; }

@@ -95,6 +95,7 @@ Diese Punkte brauchen echte Dienste und einen echten Drucker. Voraussetzung für
 - [ ] **Hintergrund transparent (◧):** Bei Logos von Brandfetch verschwindet der weiße Hintergrund, die Kante hat keinen hellen Saum.
 - [ ] **Breites Publisher-Logo (z. B. Valve):** Der Rücken bleibt 14 mm breit, das Logo steht gedreht über "PC", "PC" bleibt bei jedem Logo an derselben Stelle. Auf der Rückseite ragen Disc- und Publisher-Logo nicht unter den Rücken.
 - [ ] **Falzmarken:** Die Falzmarken einschalten, das Blatt bleibt sichtbar (Vorschau und Druckansicht), kurze gestrichelte Striche stehen oben und unten außerhalb des Covers auf Höhe der Rückenkanten (nicht auf dem Cover).
+- [ ] **Testdruck (?debug=true):** Unter Sonstiges "Testdruck: Umriss und Knickkanten" wählen und auf dem echten Drucker drucken (Ränder Keine, Skalierung 100). Umriss 27,3 × 18,3 cm, Knickkanten 13,0 und 14,4 cm vom linken Rand. Ohne ?debug=true gibt es den Knopf nicht.
 - [ ] **Unterlage hinter dem Publisher-Logo:** Bei einem durchsichtigen Logo auf unruhigem Frontbild hilft Weiß oder Schwarz, auf dem Ausdruck gut lesbar.
 - [ ] **Browser-Speicher:** Bilder laden, Seite neu laden, alles ist wieder da. Zurücksetzen leert ihn. (In Firefox und Safari ebenfalls prüfen.)
 - [ ] **Rückenbild:** Ein breites Bild (SteamGridDB-Hintergrund) als Rückenbild laden, Ausschnitt und Abdunkeln einstellen, auf dem Ausdruck gut lesbar.

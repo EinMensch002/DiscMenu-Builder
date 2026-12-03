@@ -9,11 +9,11 @@ const GER = /[äöüß]|\b(und|der|die|das|nicht|bitte|oder|für|wird|mit|auf|zu
 
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1500, height: 950 } }); await page.addInitScript(() => { try { localStorage.setItem('discmenu-seen', '1'); if (!localStorage.getItem('discmenu-cover-ui-lang')) localStorage.setItem('discmenu-cover-ui-lang', 'de'); } catch (e) {} });          // nicht der erste Besuch: Abschnitte bleiben offen
+  const page = await browser.newPage({ viewport: { width: 1500, height: 950 } }); await page.addInitScript(() => { try { localStorage.setItem('discmenu-seen', '1'); if (!sessionStorage.getItem('t-lang')) { sessionStorage.setItem('t-lang', '1'); if (!localStorage.getItem('discmenu-cover-ui-lang')) localStorage.setItem('discmenu-cover-ui-lang', 'de'); } } catch (e) {} });          // nicht der erste Besuch: Abschnitte bleiben offen. Deutsch nur beim ersten Laden setzen: Beim schnellen Neuladen sah die CI die eben gewählte Sprache manchmal noch nicht und bekam sonst wieder Deutsch
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   const dialogs = []; page.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
   await page.goto(url);
-  await page.evaluate(() => localStorage.clear()); await page.reload();
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await page.reload();
 
   /* sichtbarer deutscher Text außerhalb des Covers */
   const leftovers = (root) => page.evaluate(({ root, src }) => {
@@ -60,7 +60,10 @@ const GER = /[äöüß]|\b(und|der|die|das|nicht|bitte|oder|für|wird|mit|auf|zu
 
   // Die Wahl bleibt nach dem Neuladen
   await page.reload();
-  assert.equal(await page.locator('#bPrint').textContent(), 'Print');
+  await page.waitForFunction(() => document.querySelector('#bPrint').textContent === 'Print', null, { timeout: 5000 }).catch(async () => {
+    const st = await page.evaluate(() => ({ stored: localStorage.getItem('discmenu-cover-ui-lang'), lang: I18n.lang(), html: document.documentElement.lang, print: document.querySelector('#bPrint').textContent }));
+    assert.fail('Sprache nach dem Neuladen verloren: ' + JSON.stringify(st) + ' Fehler: ' + JSON.stringify(errors));
+  });
   assert.equal(await page.evaluate(() => CoverApp.state.lang), 'en');
 
   // Dialoge auf Englisch, auch mit Fehlermeldungen (alle Anfragen schlagen fehl)
