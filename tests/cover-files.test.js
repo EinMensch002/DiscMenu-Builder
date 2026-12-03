@@ -105,6 +105,13 @@ test('Steam: Fehler des Proxys werden in verständliche Meldungen übersetzt', a
   assert.match((await worker('kein JSON', 400)).text, /Alte Version des Proxy-Workers \(ohne Versionsangabe\)/);
   const miss = await worker({ version: O.WORKER_VERSION, hosts: info.hosts.filter((h) => !/gog/.test(h)) }); assert.equal(miss.ok, false); assert.match(miss.text, /Er erlaubt nicht: catalog\.gog\.com, api\.gog\.com/);
   assert.deepEqual(await worker({ version: O.WORKER_VERSION + 1, hosts: info.hosts }), { ok: true, warn: true, text: 'Version ' + (O.WORKER_VERSION + 1) + ' (neuer als diese Seite: Seite mit Strg+F5 neu laden oder die neueste Version herunterladen)' });                                   // ohne Client-ID: kein Fehler
+  // Lokaler Proxy (DiscMenu-Proxy): meldet sich mit local: true; nicht erreichbar -> Hinweis auf Fenster und Browser-Erlaubnis
+  assert.deepEqual(await worker({ version: O.WORKER_VERSION, hosts: info.hosts, local: true }), { ok: true, text: 'Version ' + O.WORKER_VERSION + ' (aktuell, lokaler Proxy)' });
+  assert.match((await worker({ version: O.WORKER_VERSION - 1, hosts: info.hosts, local: true })).text, /neue Datei DiscMenu-Proxy aus dem Release/);
+  assert.equal(O.LOCAL_PROXY, 'http://localhost:8787/?url={url}');
+  for (const p of [O.LOCAL_PROXY, 'http://127.0.0.1:8788/?url={url}', 'http://[::1]:8787/?url={url}']) assert.equal(O.isLocalProxy(p), true, p);
+  for (const p of ['https://proxy.example/?url={url}', 'http://localhost.evil.example/?url={url}', '']) assert.equal(O.isLocalProxy(p), false, p);
+  assert.match(O.proxyDown(O.LOCAL_PROXY), /Läuft DiscMenu-Proxy/); assert.match(O.proxyDown('https://proxy.example/?url={url}'), /Proxy-Adresse prüfen/);
   O.settings.saveBrandfetch('ID1');
   const bfOk = await run(async (u) => ({ ok: true, status: 200, json: async () => (/brandfetch/.test(u) ? [{ brandId: 'b', name: 'Valve', domain: 'valve.com' }] : { search: [] }), text: async () => '' }), () => O.testConnection());
   assert.deepEqual(bfOk.slice(-2).map((r) => [r.name, r.ok]), [['Wikidata (Publisher-Logos)', true], ['Brandfetch', true]]); assert.match(bfOk[bfOk.length - 1].text, /1 Treffer/);

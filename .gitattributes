@@ -1,0 +1,2 @@
+# Shell-Skripte laufen unter Linux: immer mit LF auschecken (sonst "bad interpreter")
+*.sh text eol=lf

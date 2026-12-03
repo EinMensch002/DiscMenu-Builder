@@ -152,6 +152,8 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
   // ---- Einstellungen (gemeinsam mit dem Konfigurator) ----
   await page.click('#bSettings');
   await page.fill('#dlg input[placeholder*="API-Schlüssel"]', 'TESTKEY');
+  await page.click('#dlg button:has-text("Lokalen Proxy eintragen")');          // DiscMenu-Proxy (src/Proxy) auf diesem Gerät
+  assert.equal(await page.inputValue('#dlg input[placeholder*="proxy"]'), 'http://localhost:8787/?url={url}');
   await page.fill('#dlg input[placeholder*="proxy"]', 'https://proxy.test/?url={url}');
   await page.click('#dlg button:has-text("Speichern")');
   assert.match(await page.locator('#dlg .dmsg', { hasText: 'Einstellungen gespeichert' }).first().textContent(), /gespeichert/);

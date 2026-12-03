@@ -25,12 +25,17 @@
 
   const CORS_HINT = 'Die Anfrage wurde vom Browser blockiert oder es gibt keine Verbindung. Meist liegt das an CORS: Der Dienst erlaubt Anfragen aus dem Browser nicht. Trage in den Einstellungen einen eigenen Proxy ein (Anleitung im Repository: docs/steamgriddb.md).';
 
+  /* Lokaler Proxy (DiscMenu-Proxy, src/Proxy) auf diesem Gerät statt des Cloudflare-Workers. Chrome fragt einmal, ob die Seite darauf zugreifen darf. */
+  const LOCAL_PROXY = 'http://localhost:8787/?url={url}';
+  const isLocalProxy = (p) => /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])[:/]/i.test(String(p || ''));
+  const proxyDown = (p) => (isLocalProxy(p) ? 'Der lokale Proxy antwortet nicht. Läuft DiscMenu-Proxy (Fenster offen)? Hat der Browser den Zugriff auf Geräte im lokalen Netzwerk erlaubt (Nachfrage oben links in der Adressleiste)?' : 'Der Proxy ist nicht erreichbar oder blockiert die Anfrage. Bitte die Proxy-Adresse prüfen.');
+
   /* ---------- Anfragen ---------- */
   async function net(url, init) {
     const proxy = settings.proxy;
     const target = proxy ? proxy.split('{url}').join(encodeURIComponent(url)) : url;
     try { return await fetch(target, init); }
-    catch (e) { throw new Error(proxy ? 'Der Proxy ist nicht erreichbar oder blockiert die Anfrage. Bitte die Proxy-Adresse prüfen.' : CORS_HINT); }
+    catch (e) { throw new Error(proxy ? proxyDown(proxy) : CORS_HINT); }
   }
 
   async function sgGet(path, params) {
@@ -155,12 +160,12 @@
       const u = new URL(settings.proxy.split('{url}').join('x')); u.search = '?info=1&t=' + Date.now();                  // nie aus dem Zwischenspeicher: nach dem Einspielen eines neuen Workers soll sofort die neue Version erscheinen
       const r = await fetch(u.href, { cache: 'no-store' });
       try { info = await r.json(); } catch (e) { info = null; }
-    } catch (e) { throw new Error('Der Proxy ist nicht erreichbar oder blockiert die Anfrage. Bitte die Proxy-Adresse prüfen.'); }
+    } catch (e) { throw new Error(proxyDown(settings.proxy)); }
     if (!info || typeof info.version !== 'number') throw new Error('Alte Version des Proxy-Workers (ohne Versionsangabe), aktuell ist Version ' + WORKER_VERSION + '. Bitte den aktuellen Worker-Code einspielen.');
     const missing = REQUIRED_HOSTS.filter((h) => !(info.hosts || []).some((src) => { try { return new RegExp(src).test(h); } catch (e) { return false; } }));
-    if (info.version < WORKER_VERSION || missing.length) throw new Error('Proxy-Worker Version ' + info.version + ', aktuell ist ' + WORKER_VERSION + (missing.length ? '. Er erlaubt nicht: ' + missing.join(', ') : '') + '. Bitte den aktuellen Worker-Code einspielen.');
+    if (info.version < WORKER_VERSION || missing.length) throw new Error('Proxy-Worker Version ' + info.version + ', aktuell ist ' + WORKER_VERSION + (missing.length ? '. Er erlaubt nicht: ' + missing.join(', ') : '') + (info.local ? '. Bitte die neue Datei DiscMenu-Proxy aus dem Release holen.' : '. Bitte den aktuellen Worker-Code einspielen.'));
     /* Ein neuerer Worker läuft trotzdem (er erlaubt mindestens alle Hosts, die diese Seite braucht, sonst oben ein Fehler). Meist ist dann die Seite veraltet. */
-    return info.version > WORKER_VERSION ? { warn: true, text: 'Version ' + info.version + ' (neuer als diese Seite: Seite mit Strg+F5 neu laden oder die neueste Version herunterladen)' } : { text: 'Version ' + info.version + ' (aktuell)' };
+    return info.version > WORKER_VERSION ? { warn: true, text: 'Version ' + info.version + ' (neuer als diese Seite: Seite mit Strg+F5 neu laden oder die neueste Version herunterladen)' } : { text: 'Version ' + info.version + (info.local ? ' (aktuell, lokaler Proxy)' : ' (aktuell)') };
   }
 
   /* Stand des Proxy-Workers für Hinweise in den Such-Dialogen (Steam, GOG, SteamGridDB, Beschreibungen): einmal je Seite und Proxy-Adresse geprüft.
@@ -548,7 +553,7 @@
     })).filter((x) => x.url && x.label);
   }
 
-  const api = { workerProblem, brandSearch, logoSearch, commonsUrl, commonsImageUrl, settings, net, sgGet, sgSearch, sgImages, sortImages, fetchBlob, steamSearch, steamDetails, steamAssets, steamAssetUrls, steamImage, parseSteamRef, shorten, testConnection, checkResponse, parseRequirements, parseSize, parseWindows, steamFeatures, steamPatch, steamPatchBoth, steamUsk, keepManualFeatures, checkWorker, WORKER_VERSION, REQUIRED_HOSTS, gogSearch, parseGogRef, gogGame, gogDetails, gogImages, SG_KINDS };
+  const api = { LOCAL_PROXY, isLocalProxy, proxyDown, workerProblem, brandSearch, logoSearch, commonsUrl, commonsImageUrl, settings, net, sgGet, sgSearch, sgImages, sortImages, fetchBlob, steamSearch, steamDetails, steamAssets, steamAssetUrls, steamImage, parseSteamRef, shorten, testConnection, checkResponse, parseRequirements, parseSize, parseWindows, steamFeatures, steamPatch, steamPatchBoth, steamUsk, keepManualFeatures, checkWorker, WORKER_VERSION, REQUIRED_HOSTS, gogSearch, parseGogRef, gogGame, gogDetails, gogImages, SG_KINDS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CoverOnline = api;
 })(typeof window !== 'undefined' ? window : globalThis);

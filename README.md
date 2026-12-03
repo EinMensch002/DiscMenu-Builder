@@ -67,6 +67,7 @@ DiscMenu-Builder/
 ├─ tests/                   Automatische Tests
 ├─ tools/mkdemo/            Erzeugt die Beispiel-Assets
 ├─ tools/cors-proxy/        Optionaler Proxy (Cloudflare Worker) für SteamGridDB
+├─ src/Proxy/               Lokaler Proxy (DiscMenu-Proxy) für Windows 11 und Linux, gleiche Regeln wie der Worker
 ├─ .github/ISSUE_TEMPLATE/  Formular für Fehler, Ideen und Fragen (Labels werden automatisch gesetzt)
 ├─ .github/workflows/       Tests der Web-Tools, Veröffentlichung auf GitHub Pages (`pages.yml`), Vorschau-Seiten für Pull Requests (`preview.yml`), Labels aus Issue-Formularen (`issue-labels.yml`) (Windows-Build und Wine-Test vorerst abgeschaltet)
 ├─ examples/
@@ -94,6 +95,7 @@ Stand: November 2026. Erledigt ist ein Punkt, wenn er im Repo umgesetzt und mit 
 - [x] SteamGridDB: Spiele suchen, Cover und Hintergründe wählen, Schlüssel und Proxy sichern (optional verschlüsselt)
 - [x] Beschreibungssuche bei Steam, GOG und Epic Games, Übersetzung ins Deutsche (MyMemory)
 - [x] Proxy (Cloudflare Worker) mit Herkunftsbeschränkung, Anleitung mit Hilfe-Links
+- [x] Lokaler Proxy (DiscMenu-Proxy) für Windows 11 und Linux: Fenster mit Log, fester Port 8787, "Lokalen Proxy eintragen" in den Einstellungen
 - [x] Überarbeitetes Design, helle und dunkle Ansicht
 - [x] Veröffentlichung auf GitHub Pages über GitHub Actions
 - [ ] GOG- und Epic-Beschreibungen mit echten Anfragen prüfen (bisher nur nachgebaute Antworten)

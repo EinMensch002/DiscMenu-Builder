@@ -55,7 +55,7 @@
     const proxy = cfg.proxy;
     const target = proxy ? proxy.split('{url}').join(encodeURIComponent(url)) : url;
     try { return await fetch(target, init); }
-    catch (e) { throw new Error(proxy ? 'Der Proxy ist nicht erreichbar oder blockiert die Anfrage. Bitte die Proxy-Adresse prüfen.' : CORS_HINT); }
+    catch (e) { throw new Error(proxy ? (window.CoverOnline && window.CoverOnline.proxyDown ? window.CoverOnline.proxyDown(proxy) : 'Der Proxy ist nicht erreichbar oder blockiert die Anfrage. Bitte die Proxy-Adresse prüfen.') : CORS_HINT); }
   }
   async function sgGet(path, params){
     if (!cfg.key) throw new Error('Bitte zuerst den SteamGridDB-API-Schlüssel in den Einstellungen eintragen (Knopf "SteamGridDB" oben).');

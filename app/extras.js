@@ -11,7 +11,7 @@
   const LINKS = {
     sgdb: 'https://www.steamgriddb.com/', brandfetch: 'https://developers.brandfetch.com/', sgdbKey: 'https://www.steamgriddb.com/profile/preferences/api', cf: 'https://dash.cloudflare.com/',
     worker: REPO + '/blob/main/tools/cors-proxy/worker.js', setup: DOCS + '#einrichten-steamgriddb', proxy: DOCS + '#proxy-einrichten-cloudflare-worker',
-    secure: DOCS + '#proxy-auf-die-eigene-seite-beschränken-empfohlen', update: DOCS + '#worker-aktualisieren', release: REPO + '/releases/latest', cors: DOCS + '#proxy-cors', backup: DOCS + '#einstellungen-in-einer-datei-sichern',
+    secure: DOCS + '#proxy-auf-die-eigene-seite-beschränken-empfohlen', update: DOCS + '#worker-aktualisieren', local: DOCS + '#lokaler-proxy-windows-11-und-linux', release: REPO + '/releases/latest', cors: DOCS + '#proxy-cors', backup: DOCS + '#einstellungen-in-einer-datei-sichern',
   };
 
   /* ---------- kleine Hilfen ---------- */
@@ -109,6 +109,8 @@
       h('p', { class: 'dmsg' }, ext('Schlüssel bei SteamGridDB erzeugen', LINKS.sgdbKey), ' · ', ext('SteamGridDB', LINKS.sgdb), ' · ', ext('Anleitung', LINKS.setup)),
       wrapField('API-Schlüssel (nur für SteamGridDB)', key),
       wrapField('Proxy-Adresse', proxy, 'Für die Suche bei Steam und SteamGridDB fast immer nötig, weil der Browser die Anfragen sonst blockiert (CORS). {url} wird durch die Zieladresse ersetzt.'),
+      h('p', { class: 'dmsg' }, 'Ohne Cloudflare: Auf dem PC (Windows 11 oder Linux) geht auch der lokale Proxy DiscMenu-Proxy. ',
+        h('button', { type: 'button', onclick: () => { proxy.value = O.LOCAL_PROXY; say(msg, 'Adresse des lokalen Proxys eingetragen. Speichern und mit "Verbindung testen" prüfen, DiscMenu-Proxy muss dabei laufen.'); } }, 'Lokalen Proxy eintragen'), ' ', ext('Anleitung zum lokalen Proxy', LINKS.local)),
       wrapField('Brandfetch-Client-ID (für Publisher-Logos)', bf, 'Zweite Quelle für Publisher-Logos, wenn Wikidata nichts findet (z. B. bei Indie-Studios). Die Client-ID ist kostenlos im Brandfetch-Entwicklerportal erhältlich und gehört nur in diesen Browser.'),
       h('p', { class: 'dmsg' }, ext('Brandfetch-Entwicklerportal', LINKS.brandfetch)),
       h('p', { class: 'dmsg' }, 'Proxy einrichten: ', ext('Anleitung', LINKS.proxy), ' · ', ext('Cloudflare öffnen', LINKS.cf), ' · ', ext('Worker-Code', LINKS.worker), ' · ', ext('Proxy absichern', LINKS.secure), ' · ', ext('Worker aktualisieren', LINKS.update)),
