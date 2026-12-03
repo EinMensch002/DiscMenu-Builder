@@ -7,11 +7,14 @@
 // VERSION: Die Web-App (Menü und Hülle) fragt mit /?info=1 nach der Version und der Liste der erlaubten Hosts und zeigt unter
 // "Verbindung testen", ob dieser Worker aktuell ist. Wer diese Datei ändert, erhöht VERSION hier und WORKER_VERSION in app/online.js
 // (ein Test prüft, dass beide gleich sind und der Worker alle Hosts erlaubt).
-const VERSION = 2;
+const VERSION = 3;
 
 const ALLOWED_HOSTS = [
   /^([a-z0-9-]+\.)*steamgriddb\.com$/,
-  /^store\.steampowered\.com$/,
+  // Steam: Shop (Suche, Spieldaten), api (Bildadressen neuerer Spiele, #72), Community (Workshop, für später) und die Bild-Server
+  /^(store|api)\.steampowered\.com$/,
+  /^steamcommunity\.com$/,
+  /^([a-z0-9-]+\.)*steamstatic\.com$/,
   /^catalog\.gog\.com$/,
   /^api\.gog\.com$/,
   /^store-content(-ipv4)?\.ak\.epicgames\.com$/,

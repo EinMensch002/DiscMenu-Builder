@@ -39,7 +39,13 @@
   function say(el, text, isError) {
     el.textContent = text;
     el.className = 'dmsg' + (isError ? ' err' : '');
-    if (isError && /CORS|Proxy/i.test(text)) el.append(' ', ext('Anleitung zum Proxy', LINKS.cors));
+    if (isError && /CORS|Proxy/i.test(text)) el.append(' ', proxyGuide());
+  }
+  /* #71: Link zur Proxy-Anleitung. Ist ein Proxy eingetragen und veraltet, führt er zur Anleitung "Worker aktualisieren" statt zur Einrichtung. */
+  function proxyGuide() {
+    const a = ext('Anleitung zum Proxy', LINKS.cors);
+    O.workerProblem().then((why) => { if (why) { a.href = LINKS.update; a.textContent = 'Anleitung: Worker aktualisieren ↗'; } });
+    return a;
   }
   const wrapField = (label, input, hint) => h('label', { class: 'f' }, h('span', { class: 'lab' }, label), input, hint ? h('small', { class: 'dmsg' }, hint) : null);
   const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
@@ -105,7 +111,7 @@
       wrapField('Proxy-Adresse', proxy, 'Für die Suche bei Steam und SteamGridDB fast immer nötig, weil der Browser die Anfragen sonst blockiert (CORS). {url} wird durch die Zieladresse ersetzt.'),
       wrapField('Brandfetch-Client-ID (für Publisher-Logos)', bf, 'Zweite Quelle für Publisher-Logos, wenn Wikidata nichts findet (z. B. bei Indie-Studios). Die Client-ID ist kostenlos im Brandfetch-Entwicklerportal erhältlich und gehört nur in diesen Browser.'),
       h('p', { class: 'dmsg' }, ext('Brandfetch-Entwicklerportal', LINKS.brandfetch)),
-      h('p', { class: 'dmsg' }, 'Proxy einrichten: ', ext('Anleitung', LINKS.proxy), ' · ', ext('Cloudflare öffnen', LINKS.cf), ' · ', ext('Worker-Code', LINKS.worker), ' · ', ext('Proxy absichern', LINKS.secure)),
+      h('p', { class: 'dmsg' }, 'Proxy einrichten: ', ext('Anleitung', LINKS.proxy), ' · ', ext('Cloudflare öffnen', LINKS.cf), ' · ', ext('Worker-Code', LINKS.worker), ' · ', ext('Proxy absichern', LINKS.secure), ' · ', ext('Worker aktualisieren', LINKS.update)),
       msg,
       h('div', { class: 'drow' },
         h('button', { type: 'button', class: 'pri', onclick: () => { if (saveCfg()) { say(msg, 'Einstellungen gespeichert.'); } } }, 'Speichern'),
@@ -115,7 +121,8 @@
           const res = await O.testConnection();
           const bad = res.filter((r) => !r.ok);
           say(msg, bad.length ? bad.length + ' von ' + res.length + ' Verbindungen funktionieren nicht: ' + bad.map((r) => r.name).join(', ') + '. Details unten.' : 'Alle Verbindungen in Ordnung.', !!bad.length);
-          tests.replaceChildren(...res.map((r) => h('div', { class: 'tline ' + (!r.ok ? 'bad' : r.warn ? 'warn' : 'good') }, h('b', { class: 'tmark' }, !r.ok ? '✗' : r.warn ? '⚠' : '✓'), ' ' + r.name + ': ' + r.text)));
+          tests.replaceChildren(...res.map((r) => h('div', { class: 'tline ' + (!r.ok ? 'bad' : r.warn ? 'warn' : 'good') }, h('b', { class: 'tmark' }, !r.ok ? '✗' : r.warn ? '⚠' : '✓'), ' ' + r.name + ': ' + r.text,
+            r.name === 'Proxy-Worker' && !r.ok && /Version|Worker-Code/.test(r.text) ? [' ', ext('Anleitung: Worker aktualisieren', LINKS.update)] : null)));          // #71
         } }, 'Verbindung testen'),
         h('button', { type: 'button', onclick: () => { O.settings.save('', ''); O.settings.saveBrandfetch(''); key.value = ''; proxy.value = ''; bf.value = ''; say(msg, 'Gespeicherte Werte gelöscht.'); } }, 'Löschen')),
       tests,
@@ -501,24 +508,22 @@
       const have = App.snapshot().images;
       const coverChk = h('input', { type: 'checkbox', checked: !have.front });
       const logoChk = h('input', { type: 'checkbox', checked: !have.spineLogo });
-      const CDN = 'https://cdn.akamai.steamstatic.com/steam/apps/' + encodeURIComponent(item.id) + '/';
-      const firstBlob = async (names) => { let err; for (const n of names) { try { return await O.fetchBlob(CDN + n); } catch (e) { err = e; } } throw err; };
       const apply = async () => {
         App.patch(O.keepManualFeatures(current.patch, App.state.features));
         if (!coverChk.checked && !logoChk.checked) { closeDlg(); return; }
         ok.disabled = true; const problems = [];
         if (coverChk.checked) {
           say(note, 'Steam-Cover wird geladen ...');
-          try { const blob = await firstBlob(['library_600x900_2x.jpg', 'library_600x900.jpg']); await App.setImage('front', new File([blob], 'steam-' + item.id + '.jpg', { type: blob.type || 'image/jpeg' })); }
+          try { const blob = await O.steamImage(item.id, 'cover'); await App.setImage('front', new File([blob], 'steam-' + item.id + '.jpg', { type: blob.type || 'image/jpeg' })); }
           catch (e) { problems.push('das Cover (' + e.message + ')'); }
         }
         if (logoChk.checked) {
           say(note, 'Spiel-Logo wird geladen ...');
-          try { const blob = await firstBlob(['logo.png', 'library_logo.png']); await App.setImage('spineLogo', new File([blob], 'steam-logo-' + item.id + '.png', { type: blob.type || 'image/png' })); }
+          try { const blob = await O.steamImage(item.id, 'logo'); await App.setImage('spineLogo', new File([blob], 'steam-logo-' + item.id + '.png', { type: blob.type || 'image/png' })); }
           catch (e) { problems.push('das Spiel-Logo für den Rücken (Steam hat für dieses Spiel keins unter der bekannten Adresse oder es ist nicht ladbar; der Rücken zeigt dann den Titel. Alternativ per 🔎 bei SteamGridDB suchen)'); }
         }
         if (!problems.length) { closeDlg(); return; }
-        say(note, 'Die Angaben sind übernommen, nicht geladen wurde ' + problems.join(' und ') + '. (Mit dem Proxy muss der Host cdn.akamai.steamstatic.com erlaubt sein.)', true);
+        say(note, 'Die Angaben sind übernommen, nicht geladen wurde ' + problems.join(' und ') + '.', true);
         ok.disabled = false;
       };
       const ok = h('button', { type: 'button', class: 'pri', onclick: apply }, 'Übernehmen');

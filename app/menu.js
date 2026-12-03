@@ -82,7 +82,13 @@
     cf: 'https://dash.cloudflare.com/', worker: REPO + '/blob/main/tools/cors-proxy/worker.js'};
   const ext = (text, url) => h('a', {href: url, target: '_blank', rel: 'noopener noreferrer'}, text + ' ↗');
   const docLink = (text, file, anchor) => ext(text, REPO + '/blob/main/docs/' + file + (anchor ? '#' + anchor : ''));
-  function showMsg(el, text){ el.textContent = text; if (/CORS|Proxy/i.test(text)) el.append(' ', docLink('Anleitung zum Proxy', 'steamgriddb.md', 'proxy-cors')); }
+  function showMsg(el, text){ el.textContent = text; if (/CORS|Proxy/i.test(text)) el.append(' ', proxyGuide()); }
+  /* #71: Ist ein Proxy eingetragen und veraltet, führt der Link zur Anleitung "Worker aktualisieren" statt zur Einrichtung (Prüfung: online.js workerProblem) */
+  function proxyGuide(){
+    const a = docLink('Anleitung zum Proxy', 'steamgriddb.md', 'proxy-cors'), O = window.CoverOnline;
+    if (O && O.workerProblem) O.workerProblem().then(why => { if (why){ a.href = REPO + '/blob/main/docs/steamgriddb.md#worker-aktualisieren'; a.textContent = 'Anleitung: Worker aktualisieren ↗'; } });
+    return a;
+  }
 
   /* --- Dialog --- */
   const dlg = $('#mDlg');

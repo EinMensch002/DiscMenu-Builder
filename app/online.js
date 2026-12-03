@@ -107,10 +107,48 @@
     return d;
   }
 
+  /* #72: Bilder von Steam. Ältere Spiele haben sie unter festen Adressen (cdn.akamai.steamstatic.com/steam/apps/<ID>/library_600x900.jpg …). Neuere, vor allem
+     noch nicht erschienene Spiele haben dort nichts (404): Ihre Bilder liegen unter shared.akamai.steamstatic.com/store_item_assets/… mit einer Prüfsumme im Pfad.
+     Diese Adressen liefert IStoreBrowseService (api.steampowered.com, nur über den Proxy, Steam erlaubt dort keine Anfragen aus dem Browser). Die Bilder selbst
+     erlauben Anfragen von überall. */
+  const STEAM_CDN = 'https://cdn.akamai.steamstatic.com/steam/apps/';
+  const STEAM_ASSETS = 'https://shared.akamai.steamstatic.com/store_item_assets/';
+  const STEAM_OLD = { cover: ['library_600x900_2x.jpg', 'library_600x900.jpg'], logo: ['logo.png', 'library_logo.png'] };
+  const STEAM_NEW = { cover: ['library_capsule_2x', 'library_capsule'], logo: ['library_logo_2x', 'library_logo'] };
+  /* assets aus der Antwort -> { cover: [Adressen], logo: [Adressen] }, die bessere Auflösung zuerst */
+  function steamAssetUrls(assets) {
+    const a = assets || {}, fmt = String(a.asset_url_format || '');
+    const url = (k) => (a[k] && fmt.includes('${FILENAME}') ? STEAM_ASSETS + fmt.split('${FILENAME}').join(a[k]) : null);
+    const out = {};
+    for (const kind of Object.keys(STEAM_NEW)) out[kind] = STEAM_NEW[kind].map(url).filter(Boolean);
+    return out;
+  }
+  const assetCache = new Map();
+  function steamAssets(id) {
+    const key = String(id);
+    if (!assetCache.has(key)) {
+      const q = { ids: [{ appid: Number(id) }], context: { language: 'english', country_code: 'US' }, data_request: { include_assets: true } };
+      const p = steamJson('https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=' + encodeURIComponent(JSON.stringify(q)), 'Steam (Bildadressen)')
+        .then((j) => { const item = j && j.response && (j.response.store_items || [])[0]; return steamAssetUrls(item && item.assets); });
+      p.catch(() => assetCache.delete(key));                // Fehler nicht merken, ein neuer Versuch fragt wieder
+      assetCache.set(key, p);
+    }
+    return assetCache.get(key);
+  }
+  /* Bild eines Steam-Spiels als Blob, kind: 'cover' (Hochformat) oder 'logo'. Erst die alten festen Adressen, dann die von steamAssets. */
+  async function steamImage(id, kind) {
+    for (const n of STEAM_OLD[kind]) { try { return await fetchBlob(STEAM_CDN + encodeURIComponent(id) + '/' + n); } catch (e) { /* nächste Adresse */ } }
+    const list = (await steamAssets(id))[kind];
+    if (!list.length) throw new Error(kind === 'cover' ? 'Steam hat für dieses Spiel kein Cover im Hochformat.' : 'Steam hat für dieses Spiel kein Logo.');
+    let err;
+    for (const u of list) { try { return await fetchBlob(u); } catch (e) { err = e; } }
+    throw err;
+  }
+
   /* Version des Proxy-Workers (tools/cors-proxy/worker.js): Der Worker meldet sich bei /?info=1 mit Version und erlaubten Hosts. Wird der Worker
      geändert, steigen VERSION dort und WORKER_VERSION hier (ein Test prüft die Gleichheit). REQUIRED_HOSTS sind die Hosts, die die Tools über den Proxy brauchen. */
-  const WORKER_VERSION = 2;
-  const REQUIRED_HOSTS = ['www.steamgriddb.com', 'store.steampowered.com', 'catalog.gog.com', 'api.gog.com', 'store-content.ak.epicgames.com'];
+  const WORKER_VERSION = 3;
+  const REQUIRED_HOSTS = ['www.steamgriddb.com', 'store.steampowered.com', 'api.steampowered.com', 'catalog.gog.com', 'api.gog.com', 'store-content.ak.epicgames.com'];
   async function checkWorker() {
     let info = null;
     try {
@@ -118,7 +156,7 @@
       const r = await fetch(u.href, { cache: 'no-store' });
       try { info = await r.json(); } catch (e) { info = null; }
     } catch (e) { throw new Error('Der Proxy ist nicht erreichbar oder blockiert die Anfrage. Bitte die Proxy-Adresse prüfen.'); }
-    if (!info || typeof info.version !== 'number') throw new Error('Alte Version des Proxy-Workers (ohne Versionsangabe), aktuell ist Version ' + WORKER_VERSION + '. Bitte den aktuellen Worker-Code einspielen (Anleitung bei "Proxy einrichten").');
+    if (!info || typeof info.version !== 'number') throw new Error('Alte Version des Proxy-Workers (ohne Versionsangabe), aktuell ist Version ' + WORKER_VERSION + '. Bitte den aktuellen Worker-Code einspielen.');
     const missing = REQUIRED_HOSTS.filter((h) => !(info.hosts || []).some((src) => { try { return new RegExp(src).test(h); } catch (e) { return false; } }));
     if (info.version < WORKER_VERSION || missing.length) throw new Error('Proxy-Worker Version ' + info.version + ', aktuell ist ' + WORKER_VERSION + (missing.length ? '. Er erlaubt nicht: ' + missing.join(', ') : '') + '. Bitte den aktuellen Worker-Code einspielen.');
     return info.version > WORKER_VERSION ? { warn: true, text: 'Version ' + info.version + ' (neuer als dieses Tool)' } : { text: 'Version ' + info.version + ' (aktuell)' };
@@ -143,7 +181,11 @@
     if (settings.proxy) await run('Proxy-Worker', checkWorker);
     await run('Steam-Shop', async () => { const r = await steamSearch('Half-Life'); return r.length + ' Treffer für den Test'; });
     if (settings.key) await run('SteamGridDB', async () => { const r = await sgSearch('Half-Life'); return r.length + ' Treffer für den Test'; });
-    else out.push({ name: 'SteamGridDB', ok: false, text: 'Kein API-Schlüssel eingetragen.' });
+    else await run('SteamGridDB', async () => {          // #70: ohne Schlüssel nur prüfen, ob der Server antwortet (401 = erreichbar). Gelb statt rot, die Bildsuche ist optional
+      const r = await net(SG_BASE + '/search/autocomplete/Half-Life');
+      if (!r.ok && r.status !== 401) await checkResponse(r, 'SteamGridDB');
+      return { warn: true, text: 'Server erreichbar, kein API-Schlüssel eingetragen (nur für die Bildsuche bei SteamGridDB nötig).' };
+    });
     await run('GOG-Katalog', async () => { const r = await gogSearch('Witcher'); return r.length + ' Treffer für den Test'; });
     await run('GOG-Spieldaten', async () => { const g = await gogGame('1207658924'); return 'erreichbar, ' + ((g._embedded && g._embedded.product && g._embedded.product.title) || 'Antwort ohne Titel'); });
     await run('GOG-Bilder', async () => { const l = gogImages(await gogGame('1207658924')); if (!l.logo) throw new Error('GOG hat keine Bild-Adresse geliefert.'); await fetchBlob(l.logo); return 'erreichbar'; });
@@ -505,7 +547,7 @@
     })).filter((x) => x.url && x.label);
   }
 
-  const api = { workerProblem, brandSearch, logoSearch, commonsUrl, commonsImageUrl, settings, net, sgGet, sgSearch, sgImages, sortImages, fetchBlob, steamSearch, steamDetails, parseSteamRef, shorten, testConnection, checkResponse, parseRequirements, parseSize, parseWindows, steamFeatures, steamPatch, steamPatchBoth, steamUsk, keepManualFeatures, checkWorker, WORKER_VERSION, REQUIRED_HOSTS, gogSearch, parseGogRef, gogGame, gogDetails, gogImages, SG_KINDS };
+  const api = { workerProblem, brandSearch, logoSearch, commonsUrl, commonsImageUrl, settings, net, sgGet, sgSearch, sgImages, sortImages, fetchBlob, steamSearch, steamDetails, steamAssets, steamAssetUrls, steamImage, parseSteamRef, shorten, testConnection, checkResponse, parseRequirements, parseSize, parseWindows, steamFeatures, steamPatch, steamPatchBoth, steamUsk, keepManualFeatures, checkWorker, WORKER_VERSION, REQUIRED_HOSTS, gogSearch, parseGogRef, gogGame, gogDetails, gogImages, SG_KINDS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CoverOnline = api;
 })(typeof window !== 'undefined' ? window : globalThis);
