@@ -37,7 +37,7 @@ Kurzer Überblick, damit eine neue Sitzung ohne den ganzen Verlauf weiterarbeite
 ## Tests (vor jedem Push ausführen)
 ```bash
 npm test          # Logik-Tests, schnell
-npm run test:ui   # Browser-Tests mit Playwright (Chromium ist vorinstalliert), dauert einige Minuten
+npm run test:ui   # Browser-Tests mit Playwright (Chromium ist vorinstalliert), dauert einige Minuten, läuft auch in der CI
 npm run build     # Ein-Datei-Build: dist/DiscMenu-Builder.html
 ```
 - Neue Funktion: Logik-Test in `tests/cover.test.js` oder `tests/cover-files.test.js`, Bedienung in `tests/ui/cover-back.check.js` (Dienste mit `page.route` nachbauen, keine echten Verbindungen).
