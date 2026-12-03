@@ -60,7 +60,10 @@ const GER = /[äöüß]|\b(und|der|die|das|nicht|bitte|oder|für|wird|mit|auf|zu
 
   // Die Wahl bleibt nach dem Neuladen
   await page.reload();
-  await page.waitForFunction(() => document.querySelector('#bPrint').textContent === 'Print', null, { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector('#bPrint').textContent === 'Print', null, { timeout: 5000 }).catch(async () => {
+    const st = await page.evaluate(() => ({ stored: localStorage.getItem('discmenu-cover-ui-lang'), lang: I18n.lang(), html: document.documentElement.lang, print: document.querySelector('#bPrint').textContent }));
+    assert.fail('Sprache nach dem Neuladen verloren: ' + JSON.stringify(st) + ' Fehler: ' + JSON.stringify(errors));
+  });
   assert.equal(await page.evaluate(() => CoverApp.state.lang), 'en');
 
   // Dialoge auf Englisch, auch mit Fehlermeldungen (alle Anfragen schlagen fehl)
