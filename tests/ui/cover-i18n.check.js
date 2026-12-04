@@ -9,11 +9,11 @@ const GER = /[äöüß]|\b(und|der|die|das|nicht|bitte|oder|für|wird|mit|auf|zu
 
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1500, height: 950 } }); await page.addInitScript(() => { try { localStorage.setItem('discmenu-seen', '1'); if (!localStorage.getItem('discmenu-cover-ui-lang')) localStorage.setItem('discmenu-cover-ui-lang', 'de'); } catch (e) {} });          // nicht der erste Besuch: Abschnitte bleiben offen
+  const page = await browser.newPage({ viewport: { width: 1500, height: 950 } }); await page.addInitScript(() => { try { localStorage.setItem('discmenu-seen', '1'); if (!sessionStorage.getItem('t-lang')) { sessionStorage.setItem('t-lang', '1'); if (!localStorage.getItem('discmenu-cover-ui-lang')) localStorage.setItem('discmenu-cover-ui-lang', 'de'); } } catch (e) {} });          // nicht der erste Besuch: Abschnitte bleiben offen. Deutsch nur beim ersten Laden setzen: Beim schnellen Neuladen sah die CI die eben gewählte Sprache manchmal noch nicht und bekam sonst wieder Deutsch
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   const dialogs = []; page.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
   await page.goto(url);
-  await page.evaluate(() => localStorage.clear()); await page.reload();
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await page.reload();
 
   /* sichtbarer deutscher Text außerhalb des Covers */
   const leftovers = (root) => page.evaluate(({ root, src }) => {
@@ -60,7 +60,10 @@ const GER = /[äöüß]|\b(und|der|die|das|nicht|bitte|oder|für|wird|mit|auf|zu
 
   // Die Wahl bleibt nach dem Neuladen
   await page.reload();
-  assert.equal(await page.locator('#bPrint').textContent(), 'Print');
+  await page.waitForFunction(() => document.querySelector('#bPrint').textContent === 'Print', null, { timeout: 5000 }).catch(async () => {
+    const st = await page.evaluate(() => ({ stored: localStorage.getItem('discmenu-cover-ui-lang'), lang: I18n.lang(), html: document.documentElement.lang, print: document.querySelector('#bPrint').textContent }));
+    assert.fail('Sprache nach dem Neuladen verloren: ' + JSON.stringify(st) + ' Fehler: ' + JSON.stringify(errors));
+  });
   assert.equal(await page.evaluate(() => CoverApp.state.lang), 'en');
 
   // Dialoge auf Englisch, auch mit Fehlermeldungen (alle Anfragen schlagen fehl)
@@ -103,7 +106,16 @@ const GER = /[äöüß]|\b(und|der|die|das|nicht|bitte|oder|für|wird|mit|auf|zu
   await page.evaluate(() => { document.querySelector('[data-k=lang]').closest('details').open = true; });          // nach Neues Projekt ist alles eingeklappt (#58)
   assert.equal(await page.locator('[data-k=lang]').isVisible(), true);
   assert.match(await page.locator('#notes').textContent(), /Es fehlt noch das Frontcover/);
-  assert.equal(await page.evaluate(() => CoverApp.state.lang), 'en', 'Die Beschriftungssprache bleibt, bis man sie ändert');
+  // #62: Die Leiste auf English hatte das Cover auf Englisch umgestellt, zurück auf Deutsch blieb es englisch. Jetzt kommt die vorherige Beschriftung zurück
+  await page.waitForFunction(() => CoverApp.state.lang === 'de', null, { timeout: 5000 });
+  await page.waitForFunction(() => /Spielfunktionen/.test(document.querySelector('#cover').textContent), null, { timeout: 5000 });
+  // Hatte man selbst Englisch als Beschriftung gewählt, bleibt es nach dem Hin und Her englisch
+  await page.selectOption('[data-k=lang]', 'en').catch(() => page.evaluate(() => CoverApp.patch({ lang: 'en' })));
+  await page.waitForFunction(() => CoverApp.state.lang === 'en');
+  await page.click('#langMenu summary'); await page.click('#langMenu button[data-lang=en]'); await page.waitForTimeout(200);
+  await page.click('#langMenu summary'); await page.click('#langMenu button[data-lang=de]'); await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => CoverApp.state.lang), 'en', 'Selbst gewählte englische Beschriftung bleibt');
+  await page.evaluate(() => CoverApp.patch({ lang: 'de' }));
 
   assert.deepEqual(errors, [], 'Keine Skriptfehler');
   await browser.close();

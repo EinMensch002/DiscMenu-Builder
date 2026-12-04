@@ -296,20 +296,28 @@
     catch (e) { rej(e); }
   });
   const idbRunOn = async (name, store, mode, fn) => { const db = await idbOpenNamed(name, store); try { return await new Promise((res, rej) => { const tx = db.transaction(store, mode), q = fn(tx.objectStore(store)); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }); } finally { db.close(); } };
-  const idbRun = (mode, fn) => idbRunOn(IDB_NAME, IDB_STORE, mode, fn);
+  /* Der Projektspeicher bleibt offen: So beginnt das Sichern beim Verlassen der Seite sofort (das Öffnen dauert sonst zu lange und die Änderung fehlt). */
+  let projectDb = null;
+  const openProjectDb = () => projectDb || (projectDb = idbOpenNamed(IDB_NAME, IDB_STORE).then((db) => { db.onversionchange = () => { db.close(); projectDb = null; }; db.onclose = () => { projectDb = null; }; return db; }, (e) => { projectDb = null; throw e; }));
+  const idbRun = async (mode, fn, now) => { const db = await openProjectDb(); return new Promise((res, rej) => { const tx = db.transaction(IDB_STORE, mode), q = fn(tx.objectStore(IDB_STORE)); if (now && tx.commit) tx.commit(); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }); };
   const auto = $('#autoInfo');
   let browserReady = false, autoTimer = 0, lastAuto = '';
   const clock = () => new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-  async function saveToBrowser() {
-    clearTimeout(autoTimer);
+  async function saveToBrowser(now) {                // now: beim Verlassen der Seite sofort festschreiben (sonst bricht der Browser ab)
+    clearTimeout(autoTimer); autoTimer = 0;
     try {
       const snap = App.snapshot();
-      await idbRun('readwrite', (st) => st.put({ menu: { state: Menu.state, counter: Menu.counter, assets: [...Menu.usedAssets()] }, cover: { state: snap.state, images: snap.images }, link, savedAt: Date.now() }, 'current'));
+      await idbRun('readwrite', (st) => st.put({ menu: { state: Menu.state, counter: Menu.counter, assets: [...Menu.usedAssets()] }, cover: { state: snap.state, images: snap.images }, link, savedAt: Date.now() }, 'current'), now);
       lastAuto = 'Im Browser gesichert (' + clock() + ')';
     } catch (e) { lastAuto = 'Bilder lassen sich in diesem Browser nicht sichern: ' + (e && e.message || e); }
     auto.textContent = lastAuto; auto.classList.toggle('dirty', /nicht sichern/.test(lastAuto));
   }
   const scheduleAuto = () => { if (!browserReady) return; clearTimeout(autoTimer); autoTimer = setTimeout(saveToBrowser, 800); };
+  /* Wird die Seite verlassen oder verdeckt (Tab schließen, neu laden, auf dem Tablet die App wechseln), sofort sichern statt die 0,8 s abzuwarten:
+     sonst fehlen die letzten Änderungen. */
+  const flushAuto = () => { if (autoTimer) saveToBrowser(true); };
+  window.addEventListener('pagehide', flushAuto);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAuto(); });
   const blobImages = async (imgs) => { const out = {}; for (const [k, v] of Object.entries(imgs || {})) out[k] = { data: await v.blob.arrayBuffer(), type: v.type, name: v.name }; return out; };
   /* Beim Start: das zuletzt bearbeitete Projekt aus dem Browser-Speicher laden */
   async function loadFromBrowser() {
@@ -743,13 +751,20 @@
   [...document.querySelectorAll('.drop .sg')].filter(ours).forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); const key = b.closest('.drop').dataset.img; key === 'publisher' ? openPublisherLogo() : openSteamGridDB(key); }));
 
   /* Sprache der Oberfläche: Bei Deutsch lässt sich die Sprache der Beschriftung des Covers wählen, bei jeder anderen Sprache entfällt das Feld
-     und das Cover wird englisch beschriftet. */
+     und das Cover wird englisch beschriftet. Die vorherige Beschriftung merkt sich die Seite und stellt sie beim Zurückwechseln auf Deutsch
+     wieder her (#62: vorher blieb das Cover danach englisch). */
   if (window.I18n) {
+    const BEFORE = 'discmenu-cover-lang-before-ui';
     const syncLang = (code) => {
       const lab = document.querySelector('[data-k=lang]').closest('label');
       lab.hidden = code !== 'de';
       App.buildJump();
-      if (code !== 'de' && App.state.lang !== 'en') App.patch({ lang: 'en' });
+      if (code !== 'de') {
+        if (App.state.lang !== 'en') { try { localStorage.setItem(BEFORE, App.state.lang); } catch (e) { /* ohne Speicher: egal */ } App.patch({ lang: 'en' }); }
+        return;
+      }
+      let before = null; try { before = localStorage.getItem(BEFORE); localStorage.removeItem(BEFORE); } catch (e) { /* egal */ }
+      if (before && C.LABELS[before] && App.state.lang !== before) App.patch({ lang: before });
     };
     I18n.onChange(syncLang);
     I18n.init();

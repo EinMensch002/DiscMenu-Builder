@@ -180,6 +180,22 @@ const url = 'file://' + path.resolve(__dirname, '..', '..', 'app', 'index.html')
   assert.ok(Math.abs(pos2.jumpTop - pos2.bar) <= 2, 'Sprungleiste direkt unter der zweizeiligen Leiste: ' + JSON.stringify(pos2));
   assert.ok(pos2.top >= pos2.below - 2 && pos2.top < pos2.below + 20, 'Abschnitt direkt unter der Sprungleiste (Tablet): ' + JSON.stringify(pos2));
 
+  // #53: Ändert sich die Breite der Vorschau ohne 'resize' des Fensters (frei verschiebbares Fenster auf dem Tablet), passt sich der Maßstab trotzdem an
+  await page.setViewportSize({ width: 1300, height: 900 }); await page.waitForTimeout(300);
+  const fitOf = () => page.evaluate(() => { const pane = document.querySelector('#preview'), box = document.querySelector('#scalebox').getBoundingClientRect(), cov = document.querySelector('#cover').getBoundingClientRect(); return { pane: pane.clientWidth, box: box.width, ratio: cov.width / cov.height }; });
+  await page.evaluate(() => { document.querySelector('#viewCover .app').style.gridTemplateColumns = '460px minmax(0, 1fr)'; });
+  await page.waitForFunction(() => Math.abs(document.querySelector('#scalebox').getBoundingClientRect().width - (document.querySelector('#preview').clientWidth - 2)) < 1.5, null, { timeout: 3000 }).catch(() => {});
+  const fit1 = await fitOf();
+  await page.evaluate(() => { document.querySelector('#viewCover .app').style.gridTemplateColumns = '340px minmax(0, 1fr)'; });
+  await page.waitForFunction(() => Math.abs(document.querySelector('#scalebox').getBoundingClientRect().width - (document.querySelector('#preview').clientWidth - 2)) < 1.5, null, { timeout: 3000 }).catch(() => {});
+  const fit2 = await fitOf();
+  await page.evaluate(() => { document.querySelector('#viewCover .app').style.gridTemplateColumns = ''; });
+  for (const f of [fit1, fit2]) {
+    assert.ok(Math.abs(f.box - (f.pane - 2)) < 1.5, 'Vorschau füllt die Breite ohne resize-Ereignis: ' + JSON.stringify([fit1, fit2]));
+    assert.ok(Math.abs(f.ratio - 273 / 183) < 0.01, 'Cover behält sein Seitenverhältnis: ' + JSON.stringify(f));
+  }
+  assert.ok(fit2.pane > fit1.pane + 50, 'Breite hat sich wirklich geändert: ' + JSON.stringify([fit1, fit2]));
+
   assert.deepEqual(errors, [], 'Keine Fehler auf der Seite');
   await browser.close();
 
