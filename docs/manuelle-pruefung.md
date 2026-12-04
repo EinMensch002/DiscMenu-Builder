@@ -16,6 +16,9 @@ Die Web-App ist mit nachgebauten Diensten und im Browser-Druck getestet. Diese P
 - [ ] **Rückenlogo:** Spiel-Logo auf dem Rücken, dann Anbieter und Hülle (Normal, Slim, Blu-ray) wechseln: Das Logo springt nicht und sitzt sofort richtig.
 - [x] **Erster Besuch:** In einem privaten Fenster öffnen: Alle Bereiche der Hülle sind eingeklappt, die Sprache folgt dem Browser (englischer Browser: Englisch). Nach dem Neuladen bleibt alles so, wie man es eingestellt hat. (Bestätigt vor v1.1 im privaten Fenster.)
 - [ ] **Sprungleiste (auch auf dem Tablet):** Knöpfe oben im Formular zeigen den Abschnitt oben, nicht in der Mitte. (Auf dem Tablet sprang der Abschnitt zu tief, weil die zweizeilige Leiste die Sprungleiste verdeckte. Behoben: Die Sprungleiste hängt jetzt an der echten Höhe der Leiste, bitte erneut prüfen.)
+- [ ] **Vorschau im frei verschiebbaren Fenster (#53):** Auf dem Tablet die Seite als schwebendes Fenster öffnen und die Fenstergröße mehrmals ändern: Das Cover füllt die Vorschau immer genau aus und wird weder breiter noch schmaler.
+- [ ] **Sprache hin und zurück (#62):** Daten von Steam übernehmen, oben auf English und wieder auf Deutsch stellen: Die Beschriftung des Covers (Spielfunktionen, Mindestanforderungen, Rückseite) ist wieder deutsch. Wer selbst "English" als Beschriftung gewählt hat, behält sie.
+- [ ] **Sofort sichern:** Etwas ändern und die Seite gleich neu laden (oder auf dem Tablet die App wechseln): Die Änderung ist noch da.
 - [ ] **Veralteter Worker:** Mit einem alten Worker die SteamGridDB-Suche öffnen: Oben steht ein Hinweis mit Link zur Anleitung "Worker aktualisieren".
 - [ ] **Design:** Menü und Hülle sehen gleich hell aus (Farben, Knöpfe, Felder), auch auf dem Tablet.
 - [ ] **Drucken:** Aus dem Bereich "Hülle" erscheint nur das Blatt, nichts vom Menü.

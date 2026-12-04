@@ -648,7 +648,11 @@
       collapseSections();
       render();
     });
+    /* Maßstab neu berechnen, sobald sich die Breite der Vorschau ändert. Nur auf 'resize' des Fensters zu hören reicht nicht: Im frei
+       verschiebbaren Fenster auf Android-Tablets kommt das Ereignis teils vor dem fertigen Layout oder gar nicht, dann passte der Maßstab nicht
+       mehr zur Breite und das Cover wirkte minimal breiter oder schmaler (#53). Beobachtet wird nur die Breite (die Höhe folgt aus dem Maßstab). */
     window.addEventListener('resize', fitPreview);
+    if (window.ResizeObserver) { let lastPW = -1; new ResizeObserver(() => { const w = $('#preview').clientWidth; if (w !== lastPW) { lastPW = w; fitPreview(); } }).observe($('#preview')); }
     const start = () => { render(); };
     (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(start);
     render();

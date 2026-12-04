@@ -187,6 +187,12 @@ const url = 'file://' + path.resolve(__dirname, '..', '..', 'app', 'index.html')
   await page.click('.top summary:has-text("Projekt")'); await page.click('#bReset'); await page.waitForTimeout(150);
   assert.equal(await page.locator('#saveInfo').textContent(), '');
 
+  // Sofort neu laden (oder Tab schließen, App wechseln): Die letzte Änderung ist trotzdem im Browser gesichert, nicht erst nach 0,8 s
+  await page.evaluate(() => { document.querySelector('[data-k=title]').closest('details').open = true; });          // nach Zurücksetzen ist alles eingeklappt
+  await page.fill('[data-k=title]', 'Gleich neu geladen');
+  await page.reload(); await page.waitForTimeout(800);
+  assert.equal(await page.evaluate(() => CoverApp.state.title), 'Gleich neu geladen', 'Änderung kurz vor dem Neuladen bleibt erhalten');
+
   assert.deepEqual(errors, []);
   await browser.close();
   console.log('Cover-Tool-Speichern-Test bestanden');
